@@ -1,12 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+/** Harus sama dengan breakpoint 900px di globals.css */
+const DESKTOP_QUERY = "(min-width: 901px)";
 
 const navigation = [
   { label: "Home", href: "#home" },
@@ -39,78 +49,244 @@ const introCards = [
   },
 ];
 
+/* ---------- Helper kecil untuk tampilan JSON (menghindari tanda " mentah di JSX) ---------- */
+
+function JsonKey({ children }: { children: ReactNode }) {
+  return <span className="json-key">&quot;{children}&quot;</span>;
+}
+
+function JsonString({ children }: { children: ReactNode }) {
+  return <span className="json-string">&quot;{children}&quot;</span>;
+}
+
+function JsonBrace({ children }: { children: ReactNode }) {
+  return <span className="json-brace">{children}</span>;
+}
+
+/* ---------- Dark mode ---------- */
+
+type Theme = "light" | "dark";
+
+/** Tema disimpan di <html data-theme="...">; skrip kecil di layout.tsx mengaturnya sebelum halaman tampil. */
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+}
+
+const getTheme = (): Theme =>
+  document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+
+const getServerTheme = (): Theme => "light";
+
+function useTheme() {
+  const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
+
+  const setTheme = useCallback((next: Theme) => {
+    const root = document.documentElement;
+
+    // Transisi warna halus, dilewati bila pengguna memilih reduced motion
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      root.classList.add("theme-switching");
+      window.setTimeout(() => root.classList.remove("theme-switching"), 400);
+    }
+
+    root.dataset.theme = next;
+
+    try {
+      localStorage.setItem("theme", next);
+    } catch {
+      /* penyimpanan diblokir: tema tetap berlaku untuk sesi ini */
+    }
+  }, []);
+
+  return [theme, setTheme] as const;
+}
+
+function ThemeToggle() {
+  const [theme, setTheme] = useTheme();
+  const isDark = theme === "dark";
+
+  return (
+    <button
+      type="button"
+      className="theme-toggle"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+    >
+      {/* Kedua ikon dirender; CSS memilih yang tampil sesuai data-theme (tanpa kedip) */}
+      <svg
+        className="icon-moon"
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </svg>
+      <svg
+        className="icon-sun"
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+      </svg>
+    </button>
+  );
+}
+
+/* ---------- Navbar ---------- */
+
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [activeId, setActiveId] = useState("home");
   const shouldReduceMotion = useReducedMotion();
 
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 30);
-    };
+    const handleScroll = () => setScrolled(window.scrollY > 30);
 
     handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
 
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const closeMenu = () => setMenuOpen(false);
+  // Menandai menu yang section-nya sedang tampil di tengah layar
+  useEffect(() => {
+    const sections = [...navigation.map((item) => item.href.slice(1)), "contact"]
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActiveId(entry.target.id);
+        });
+      },
+      // Garis pantau tipis di sekitar tengah layar
+      { rootMargin: "-40% 0px -55% 0px", threshold: 0 },
+    );
+
+    sections.forEach((section) => observer.observe(section));
+
+    return () => observer.disconnect();
+  }, []);
+
+  // Saat menu mobile terbuka: kunci scroll, Escape menutup, pindah ke desktop menutup
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMenu();
+    };
+    const media = window.matchMedia(DESKTOP_QUERY);
+    const handleMedia = (event: MediaQueryListEvent) => {
+      if (event.matches) closeMenu();
+    };
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKey);
+    media.addEventListener("change", handleMedia);
+
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKey);
+      media.removeEventListener("change", handleMedia);
+    };
+  }, [menuOpen, closeMenu]);
 
   return (
-    <header className={`site-header ${scrolled ? "scrolled" : ""}`}>
-      <div className="nav-container">
-        <a
-          href="#home"
-          className="nav-logo"
-          onClick={closeMenu}
-          aria-label="Febri Nur Hidayat - Home"
-        >
-          FEBRI<span>.</span>
-        </a>
-
-        <nav
-          className={`nav-links ${menuOpen ? "open" : ""}`}
-          aria-label="Main navigation"
-        >
-          {navigation.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="nav-link"
-              onClick={closeMenu}
-            >
-              {item.label}
-            </a>
-          ))}
-
-          <motion.a
-            href="#contact"
-            className="nav-contact"
+    <>
+      <header
+        className={`site-header ${scrolled ? "scrolled" : ""} ${
+          menuOpen ? "menu-open" : ""
+        }`}
+      >
+        <div className="nav-container">
+          <a
+            href="#home"
+            className="nav-logo"
             onClick={closeMenu}
-            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+            aria-label="Febri Nur Hidayat - Home"
           >
-            Let&apos;s Talk <span aria-hidden="true">↗</span>
-          </motion.a>
-        </nav>
+            FEBRI<span>.</span>
+          </a>
 
-        <button
-          type="button"
-          className="mobile-menu-button"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-          aria-expanded={menuOpen}
-        >
-          {menuOpen ? "×" : "☰"}
-        </button>
-      </div>
+          <nav
+            id="primary-navigation"
+            className={`nav-links ${menuOpen ? "open" : ""}`}
+            aria-label="Main navigation"
+          >
+            {navigation.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className={`nav-link ${
+                  activeId === item.href.slice(1) ? "active" : ""
+                }`}
+                aria-current={
+                  activeId === item.href.slice(1) ? "location" : undefined
+                }
+                onClick={() => {
+                  setActiveId(item.href.slice(1));
+                  closeMenu();
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
 
+            <motion.a
+              href="#contact"
+              className="nav-contact"
+              onClick={closeMenu}
+              whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+            >
+              Let&apos;s Talk <span aria-hidden="true">↗</span>
+            </motion.a>
+          </nav>
+
+          <div className="nav-actions">
+            <ThemeToggle />
+
+            <button
+            type="button"
+            className={`mobile-menu-button ${menuOpen ? "open" : ""}`}
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={menuOpen}
+            aria-controls="primary-navigation"
+          >
+            <span className="menu-icon" aria-hidden="true">
+              <span />
+              <span />
+            </span>
+          </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Backdrop di luar <header> agar tidak terkena stacking context header */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -118,20 +294,17 @@ function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
             onClick={closeMenu}
-            style={{
-              position: "fixed",
-              inset: 0,
-              top: "70px",
-              zIndex: -1,
-              background: "rgba(16, 29, 53, 0.12)",
-            }}
+            aria-hidden="true"
           />
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 }
+
+/* ---------- Hero ---------- */
 
 function HeroSection() {
   const container = useRef<HTMLElement>(null);
@@ -141,127 +314,67 @@ function HeroSection() {
     () => {
       if (shouldReduceMotion) return;
 
-      const intro = gsap.timeline({
-        defaults: {
-          ease: "power3.out",
-        },
-      });
+      const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
 
       intro
-        .from(".hero-eyebrow", {
-          opacity: 0,
-          y: 20,
-          duration: 0.8,
-        })
+        .from(".hero-eyebrow", { opacity: 0, y: 20, duration: 0.8 })
+        .from(".hero-title", { opacity: 0, y: 45, duration: 1 }, "-=0.45")
+        .from(".hero-description", { opacity: 0, y: 25, duration: 0.8 }, "-=0.55")
+        .from(".hero-actions", { opacity: 0, y: 20, duration: 0.7 }, "-=0.45")
+        .from(".hero-note", { opacity: 0, y: 15, duration: 0.7 }, "-=0.4")
         .from(
-          ".hero-title",
-          {
-            opacity: 0,
-            y: 45,
-            duration: 1,
-          },
-          "-=0.45",
-        )
-        .from(
-          ".hero-description",
-          {
-            opacity: 0,
-            y: 25,
-            duration: 0.8,
-          },
-          "-=0.55",
-        )
-        .from(
-          ".hero-actions",
-          {
-            opacity: 0,
-            y: 20,
-            duration: 0.7,
-          },
-          "-=0.45",
-        )
-        .from(
-          ".hero-note",
-          {
-            opacity: 0,
-            y: 15,
-            duration: 0.7,
-          },
-          "-=0.4",
-        )
-        .from(
-          ".visual-card",
-          {
-            opacity: 0,
-            scale: 0.88,
-            rotateY: 12,
-            duration: 1.2,
-          },
+          ".visual-card-wrap",
+          { opacity: 0, scale: 0.88, rotateY: 12, duration: 1.2 },
           "-=1.1",
         )
         .from(
           ".floating-badge",
-          {
-            opacity: 0,
-            y: 20,
-            stagger: 0.15,
-            duration: 0.7,
-          },
+          { opacity: 0, y: 20, stagger: 0.15, duration: 0.7 },
           "-=0.65",
         );
 
-      // Background parallax
-      gsap.to(".visual-orbit", {
-        yPercent: 18,
-        rotation: 12,
-        ease: "none",
-        scrollTrigger: {
+      // Parallax hanya di desktop: lebih ringan dan tidak mengganggu scroll di HP
+      const media = gsap.matchMedia();
+
+      media.add(DESKTOP_QUERY, () => {
+        const scrollConfig = (scrub: number) => ({
           trigger: container.current,
           start: "top top",
           end: "bottom top",
-          scrub: 1,
-        },
+          scrub,
+        });
+
+        gsap.to(".visual-orbit", {
+          yPercent: 18,
+          rotation: 12,
+          ease: "none",
+          scrollTrigger: scrollConfig(1),
+        });
+
+        gsap.to(".visual-glow", {
+          yPercent: 30,
+          scale: 1.15,
+          ease: "none",
+          scrollTrigger: scrollConfig(1.5),
+        });
+
+        gsap.to(".decoration-one", {
+          yPercent: -35,
+          rotation: 30,
+          ease: "none",
+          scrollTrigger: scrollConfig(1.5),
+        });
+
+        gsap.to(".decoration-two", {
+          yPercent: -25,
+          ease: "none",
+          scrollTrigger: scrollConfig(1),
+        });
       });
 
-      gsap.to(".visual-glow", {
-        yPercent: 30,
-        scale: 1.15,
-        ease: "none",
-        scrollTrigger: {
-          trigger: container.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: 1.5,
-        },
-      });
-
-      gsap.to(".decoration-one", {
-        yPercent: -35,
-        rotation: 30,
-        ease: "none",
-        scrollTrigger: {
-          trigger: container.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: 1.5,
-        },
-      });
-
-      gsap.to(".decoration-two", {
-        yPercent: -25,
-        ease: "none",
-        scrollTrigger: {
-          trigger: container.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: 1,
-        },
-      });
+      return () => media.revert();
     },
-    {
-      scope: container,
-      dependencies: [shouldReduceMotion],
-    },
+    { scope: container, dependencies: [shouldReduceMotion] },
   );
 
   return (
@@ -322,87 +435,112 @@ function HeroSection() {
           <div className="visual-orbit" />
           <div className="visual-glow" />
 
-          <motion.div
-            className="visual-card"
-            whileHover={
-              shouldReduceMotion
-                ? undefined
-                : {
-                    rotateX: -2,
-                    rotateY: 3,
-                    scale: 1.02,
-                  }
-            }
-            transition={{ duration: 0.35 }}
-            style={{ transformStyle: "preserve-3d" }}
-          >
-            <div className="visual-card-header">
-              <span className="visual-card-label">PERSONAL PROFILE</span>
-              <div className="visual-card-symbol">F.</div>
-            </div>
-
-            <div className="visual-card-profile">
-              <div className="profile-placeholder">F</div>
-
-              <div className="profile-info">
-                <h3>Febri Nur Hidayat</h3>
-                <p>Informatics · Software Development</p>
+          {/* Wrapper untuk GSAP (intro), elemen dalam untuk Motion (hover).
+              Dipisah agar dua library tidak berebut properti transform. */}
+          <div className="visual-card-wrap">
+            <motion.div
+              className="json-window"
+              whileHover={
+                shouldReduceMotion
+                  ? undefined
+                  : { rotateX: -2, rotateY: 3, scale: 1.02 }
+              }
+              transition={{ duration: 0.35 }}
+              style={{ transformStyle: "preserve-3d" }}
+            >
+              <div className="window-header">
+                <div className="window-dots" aria-hidden="true">
+                  <span className="dot red" />
+                  <span className="dot yellow" />
+                  <span className="dot green" />
+                </div>
               </div>
-            </div>
 
-            <div className="visual-divider" />
+              <pre className="json-code">
+                <code>
+                  <JsonBrace>{"{"}</JsonBrace>
+                  {"\n  "}
+                  <JsonKey>data</JsonKey>
+                  {": "}
+                  <JsonBrace>{"{"}</JsonBrace>
+                  {"\n    "}
+                  <JsonKey>status</JsonKey>
+                  {": "}
+                  <span className="json-number">200</span>
+                  {",\n    "}
+                  <JsonKey>message</JsonKey>
+                  {": "}
+                  <JsonString>Success</JsonString>
+                  {",\n    "}
+                  <JsonKey>profile</JsonKey>
+                  {": "}
+                  <JsonBrace>{"{"}</JsonBrace>
+                  {"\n      "}
+                  <JsonKey>nama</JsonKey>
+                  {": "}
+                  <JsonString>Febri Nur Hidayat</JsonString>
+                  {",\n      "}
+                  <JsonKey>email</JsonKey>
+                  {": "}
+                  <JsonString>febrinurhidayat35364@gmail.com</JsonString>
+                  {",\n      "}
+                  <JsonKey>pendidikan</JsonKey>
+                  {": "}
+                  <JsonString>S1 Informatika</JsonString>
+                  {",\n      "}
+                  <JsonKey>universitas</JsonKey>
+                  {": "}
+                  <JsonString>Universitas Amikom Purwokerto</JsonString>
+                  {"\n    "}
+                  <JsonBrace>{"}"}</JsonBrace>
+                  {"\n  "}
+                  <JsonBrace>{"}"}</JsonBrace>
+                  {"\n"}
+                  <JsonBrace>{"}"}</JsonBrace>
+                </code>
+              </pre>
 
-            <div className="visual-skills-label">TECHNOLOGIES & TOOLS</div>
+              <span className="window-title">profile.json</span>
+            </motion.div>
+          </div>
 
-            <div className="visual-skills">
-              {skills.map((skill) => (
-                <span key={skill} className="visual-skill">
-                  {skill}
-                </span>
-              ))}
-            </div>
+          <div className="floating-badge one">
+            <motion.div
+              className="floating-badge-inner"
+              animate={shouldReduceMotion ? undefined : { y: [0, -8, 0] }}
+              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <span className="floating-icon" aria-hidden="true">
+                ✦
+              </span>
+              <span>Creative Problem Solver</span>
+            </motion.div>
+          </div>
 
-            <div className="visual-card-footer">
-              <span>Based in Indonesia</span>
-              <span>Portfolio 2026 ↗</span>
-            </div>
-          </motion.div>
-
-          <motion.div
-            className="floating-badge one"
-            animate={shouldReduceMotion ? undefined : { y: [0, -10, 0] }}
-            transition={{
-              duration: 3,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          >
-            <span className="floating-icon">✦</span>
-            Creative Problem Solver
-          </motion.div>
-
-          <motion.div
-            className="floating-badge two"
-            animate={shouldReduceMotion ? undefined : { y: [0, 10, 0] }}
-            transition={{
-              duration: 3.5,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          >
-            <span className="floating-icon">⌘</span>
-            Software Developer
-          </motion.div>
+          <div className="floating-badge two">
+            <motion.div
+              className="floating-badge-inner"
+              animate={shouldReduceMotion ? undefined : { y: [0, 8, 0] }}
+              transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <span className="floating-icon" aria-hidden="true">
+                ⌘
+              </span>
+              <span>Software Developer</span>
+            </motion.div>
+          </div>
         </div>
       </div>
 
-      <div className="scroll-indicator">
+      <div className="scroll-indicator" aria-hidden="true">
         <span>SCROLL TO EXPLORE</span>
         <span className="scroll-line" />
       </div>
     </section>
   );
 }
+
+/* ---------- About ---------- */
 
 function AboutSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -417,6 +555,7 @@ function AboutSection() {
         y: 40,
         duration: 1,
         ease: "power3.out",
+        immediateRender: false,
         scrollTrigger: {
           trigger: sectionRef.current,
           start: "top 75%",
@@ -430,17 +569,15 @@ function AboutSection() {
         stagger: 0.18,
         duration: 0.85,
         ease: "power3.out",
+        immediateRender: false,
         scrollTrigger: {
           trigger: ".intro-grid",
-          start: "top 82%",
+          start: "top 88%",
           once: true,
         },
       });
     },
-    {
-      scope: sectionRef,
-      dependencies: [shouldReduceMotion],
-    },
+    { scope: sectionRef, dependencies: [shouldReduceMotion] },
   );
 
   return (
@@ -466,24 +603,19 @@ function AboutSection() {
 
         <div className="intro-grid">
           {introCards.map((card) => (
-            <motion.article
-              key={card.number}
-              className="intro-card"
-              whileHover={shouldReduceMotion ? undefined : { y: -7 }}
-              transition={{ duration: 0.25 }}
-            >
+            <article key={card.number} className="intro-card">
               <span className="intro-card-number">{card.number}</span>
-
               <h3>{card.title}</h3>
-
               <p>{card.description}</p>
-            </motion.article>
+            </article>
           ))}
         </div>
       </div>
     </section>
   );
 }
+
+/* ---------- Page ---------- */
 
 export default function Home() {
   return (
@@ -494,11 +626,7 @@ export default function Home() {
         <HeroSection />
         <AboutSection />
 
-        <section
-          id="projects"
-          className="intro-section"
-          style={{ background: "#f8fafc" }}
-        >
+        <section id="projects" className="intro-section is-muted">
           <div className="intro-container">
             <div className="section-label">
               <span className="eyebrow-line" />
@@ -514,11 +642,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section
-          id="skills"
-          className="intro-section"
-          style={{ background: "#ffffff" }}
-        >
+        <section id="skills" className="intro-section">
           <div className="intro-container">
             <div className="section-label">
               <span className="eyebrow-line" />
@@ -531,14 +655,18 @@ export default function Home() {
               A growing collection of technologies, frameworks, and development
               tools.
             </p>
+
+            <ul className="skill-list">
+              {skills.map((skill) => (
+                <li key={skill} className="skill-chip">
+                  {skill}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section
-          id="certificates"
-          className="intro-section"
-          style={{ background: "#f8fafc" }}
-        >
+        <section id="certificates" className="intro-section is-muted">
           <div className="intro-container">
             <div className="section-label">
               <span className="eyebrow-line" />
@@ -550,11 +678,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section
-          id="contact"
-          className="intro-section"
-          style={{ background: "#ffffff" }}
-        >
+        <section id="contact" className="intro-section">
           <div className="intro-container">
             <div className="section-label">
               <span className="eyebrow-line" />
@@ -574,7 +698,7 @@ export default function Home() {
       <footer className="site-footer">
         <div className="footer-container">
           <span>© 2026 Febri Nur Hidayat.</span>
-          <span>Designed & developed with passion.</span>
+          <span>Designed &amp; developed with passion.</span>
         </div>
       </footer>
     </>
