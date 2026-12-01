@@ -64,7 +64,7 @@ function CertificateCard({
       {/* Konten Kartu */}
       <div className="flex flex-1 flex-col p-6">
         <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-blue">
-          <ShieldCheck size={15} className="shrink-0" aria-hidden="true" />
+          <ShieldCheck size={15} className="shrink-0 text-green-500" aria-hidden="true" />
           <span className="line-clamp-1">{cert.issuer}</span>
         </div>
 
