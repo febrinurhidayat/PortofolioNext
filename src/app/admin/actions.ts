@@ -1,6 +1,6 @@
 
 "use server";
-
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
@@ -496,5 +496,231 @@ export async function deleteSkill(id: string) {
   return {
     success: true,
     message: "Skill berhasil dihapus.",
+  };
+}
+
+// CRUD CERTIFICATES
+export type CertificateInput = {
+  id: string;
+  title: string;
+  issuer: string;
+  issue_date: string;
+  valid_until: string;
+  credential_id: string;
+  image_url: string;
+  credential_url: string;
+  skills: string[];
+  is_published: boolean;
+  sort_order: number;
+};
+
+function normalizeCertificateSkills(skills: string[]) {
+  return [...new Set(skills.map((skill) => skill.trim()).filter(Boolean))];
+}
+
+function validateCertificateInput(input: CertificateInput) {
+  if (!input.id.trim()) {
+    return "ID sertifikat wajib diisi.";
+  }
+
+  if (!input.title.trim()) {
+    return "Nama sertifikat wajib diisi.";
+  }
+
+  if (!input.issuer.trim()) {
+    return "Penerbit sertifikat wajib diisi.";
+  }
+
+  if (!input.issue_date) {
+    return "Tanggal terbit wajib diisi.";
+  }
+
+  if (!input.image_url.trim()) {
+    return "Gambar sertifikat wajib diunggah.";
+  }
+
+  if (!Number.isInteger(input.sort_order)) {
+    return "Urutan harus berupa bilangan bulat.";
+  }
+
+  if (
+    input.valid_until &&
+    input.valid_until < input.issue_date
+  ) {
+    return "Tanggal kedaluwarsa tidak boleh sebelum tanggal terbit.";
+  }
+
+  return null;
+}
+
+function refreshCertificatePages() {
+  revalidatePath("/");
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/dashboard/certificates");
+}
+
+// Tambah sertifikat
+export async function createCertificate(input: CertificateInput) {
+  const supabase = await verifyAdmin();
+
+  const validationError = validateCertificateInput(input);
+
+  if (validationError) {
+    return { success: false, message: validationError };
+  }
+
+  const certificateId = input.id.trim();
+
+  const { error: certificateError } = await supabase
+    .from("certificates")
+    .insert({
+      id: certificateId,
+      title: input.title.trim(),
+      issuer: input.issuer.trim(),
+      issue_date: input.issue_date,
+      valid_until: input.valid_until || null,
+      credential_id: input.credential_id.trim() || null,
+      image_url: input.image_url.trim(),
+      credential_url: input.credential_url.trim() || null,
+      is_published: input.is_published,
+      sort_order: input.sort_order,
+    });
+
+  if (certificateError) {
+    return { success: false, message: certificateError.message };
+  }
+
+  const skills = normalizeCertificateSkills(input.skills);
+
+  if (skills.length > 0) {
+    const { error: skillsError } = await supabase
+      .from("certificate_skills")
+      .insert(
+        skills.map((skill) => ({
+          certificate_id: certificateId,
+          skill,
+        }))
+      );
+
+    if (skillsError) {
+      await supabase
+        .from("certificates")
+        .delete()
+        .eq("id", certificateId);
+
+      return { success: false, message: skillsError.message };
+    }
+  }
+
+  refreshCertificatePages();
+
+  return {
+    success: true,
+    message: "Sertifikat berhasil ditambahkan.",
+  };
+}
+
+// Edit sertifikat
+export async function updateCertificate(
+  certificateId: string,
+  input: CertificateInput
+) {
+  const supabase = await verifyAdmin();
+
+  const validationError = validateCertificateInput(input);
+
+  if (validationError) {
+    return { success: false, message: validationError };
+  }
+
+  if (
+    !certificateId.trim() ||
+    certificateId !== input.id.trim()
+  ) {
+    return {
+      success: false,
+      message: "ID sertifikat tidak valid.",
+    };
+  }
+
+  const { error: certificateError } = await supabase
+    .from("certificates")
+    .update({
+      title: input.title.trim(),
+      issuer: input.issuer.trim(),
+      issue_date: input.issue_date,
+      valid_until: input.valid_until || null,
+      credential_id: input.credential_id.trim() || null,
+      image_url: input.image_url.trim(),
+      credential_url: input.credential_url.trim() || null,
+      is_published: input.is_published,
+      sort_order: input.sort_order,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", certificateId);
+
+  if (certificateError) {
+    return { success: false, message: certificateError.message };
+  }
+
+  const { error: deleteSkillsError } = await supabase
+    .from("certificate_skills")
+    .delete()
+    .eq("certificate_id", certificateId);
+
+  if (deleteSkillsError) {
+    return { success: false, message: deleteSkillsError.message };
+  }
+
+  const skills = normalizeCertificateSkills(input.skills);
+
+  if (skills.length > 0) {
+    const { error: insertSkillsError } = await supabase
+      .from("certificate_skills")
+      .insert(
+        skills.map((skill) => ({
+          certificate_id: certificateId,
+          skill,
+        }))
+      );
+
+    if (insertSkillsError) {
+      return { success: false, message: insertSkillsError.message };
+    }
+  }
+
+  refreshCertificatePages();
+
+  return {
+    success: true,
+    message: "Sertifikat berhasil diperbarui.",
+  };
+}
+
+// Hapus sertifikat
+export async function deleteCertificate(certificateId: string) {
+  const supabase = await verifyAdmin();
+
+  if (!certificateId.trim()) {
+    return {
+      success: false,
+      message: "ID sertifikat tidak valid.",
+    };
+  }
+
+  const { error } = await supabase
+    .from("certificates")
+    .delete()
+    .eq("id", certificateId);
+
+  if (error) {
+    return { success: false, message: error.message };
+  }
+
+  refreshCertificatePages();
+
+  return {
+    success: true,
+    message: "Sertifikat berhasil dihapus.",
   };
 }
