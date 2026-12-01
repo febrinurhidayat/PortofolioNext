@@ -82,7 +82,7 @@ export default async function CertificatesPage() {
                 {certificateList.length}
               </p>
             </div>
-            <Award className="size-8 text-muted-foreground" />
+            <Award className="size-5 text-muted-foreground" />
           </CardContent>
         </Card>
 
@@ -96,7 +96,7 @@ export default async function CertificatesPage() {
                 {publishedCount}
               </p>
             </div>
-            <Eye className="size-8 text-muted-foreground" />
+            <Eye className="size-5 text-muted-foreground" />
           </CardContent>
         </Card>
 
@@ -110,7 +110,7 @@ export default async function CertificatesPage() {
                 {draftCount}
               </p>
             </div>
-            <EyeOff className="size-8 text-muted-foreground" />
+            <EyeOff className="size-5 text-muted-foreground" />
           </CardContent>
         </Card>
       </div>
