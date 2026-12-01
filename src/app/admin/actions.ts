@@ -375,3 +375,126 @@ export async function deleteProject(projectId: string) {
     message: "Project berhasil dihapus.",
   };
 }
+
+// CRUD SKILLS
+export type SkillInput = {
+  name: string;
+  icon_key: string;
+  color: string;
+  category: string;
+  sort_order: number;
+  is_published: boolean;
+};
+
+function validateSkillInput(input: SkillInput) {
+  if (!input.name.trim()) {
+    return "Nama skill wajib diisi.";
+  }
+
+  if (!input.icon_key.trim()) {
+    return "Icon key wajib diisi.";
+  }
+
+  if (!input.color.trim()) {
+    return "Warna skill wajib diisi.";
+  }
+
+  if (!input.category.trim()) {
+    return "Kategori skill wajib diisi.";
+  }
+
+  if (!Number.isInteger(input.sort_order)) {
+    return "Urutan harus berupa bilangan bulat.";
+  }
+
+  return null;
+}
+
+// Tambah skill
+export async function createSkill(input: SkillInput) {
+  const supabase = await verifyAdmin();
+
+  const validationError = validateSkillInput(input);
+
+  if (validationError) {
+    return { success: false, message: validationError };
+  }
+
+  const { error } = await supabase.from("skills").insert({
+    name: input.name.trim(),
+    icon_key: input.icon_key.trim(),
+    color: input.color.trim(),
+    category: input.category.trim(),
+    sort_order: input.sort_order,
+    is_published: input.is_published,
+  });
+
+  if (error) {
+    return { success: false, message: error.message };
+  }
+
+  return {
+    success: true,
+    message: "Skill berhasil ditambahkan.",
+  };
+}
+
+// Edit skill
+export async function updateSkill(id: string, input: SkillInput) {
+  const supabase = await verifyAdmin();
+
+  if (!id.trim()) {
+    return { success: false, message: "ID skill tidak valid." };
+  }
+
+  const validationError = validateSkillInput(input);
+
+  if (validationError) {
+    return { success: false, message: validationError };
+  }
+
+  const { error } = await supabase
+    .from("skills")
+    .update({
+      name: input.name.trim(),
+      icon_key: input.icon_key.trim(),
+      color: input.color.trim(),
+      category: input.category.trim(),
+      sort_order: input.sort_order,
+      is_published: input.is_published,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+
+  if (error) {
+    return { success: false, message: error.message };
+  }
+
+  return {
+    success: true,
+    message: "Skill berhasil diperbarui.",
+  };
+}
+
+// Hapus skill
+export async function deleteSkill(id: string) {
+  const supabase = await verifyAdmin();
+
+  if (!id.trim()) {
+    return { success: false, message: "ID skill tidak valid." };
+  }
+
+  const { error } = await supabase
+    .from("skills")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    return { success: false, message: error.message };
+  }
+
+  return {
+    success: true,
+    message: "Skill berhasil dihapus.",
+  };
+}
