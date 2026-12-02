@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   ArrowUpRight,
@@ -8,8 +9,21 @@ import {
   ChevronRight,
   FolderGit2,
 } from "lucide-react";
-import { projects, type ProjectItem } from "@/data/portfolio";
 import { GithubIcon } from "@/components/ui/SocialIcons";
+
+type ProjectItem = {
+  id: string;
+  title: string;
+  description: string;
+  images: string[];
+  tags: string[];
+  codeUrl?: string | null;
+  demoUrl?: string | null;
+};
+
+type ProjectsSectionProps = {
+  projects: ProjectItem[];
+};
 
 function ProjectCard({
   project,
@@ -25,13 +39,13 @@ function ProjectCard({
   const totalSlides = project.images.length;
   const hasMultiple = totalSlides > 1;
 
-  const prevSlide = (e: React.MouseEvent) => {
+  const prevSlide = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
     setCurrentSlide((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
   };
 
-  const nextSlide = (e: React.MouseEvent) => {
+  const nextSlide = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
     setCurrentSlide((prev) => (prev === totalSlides - 1 ? 0 : prev + 1));
@@ -46,11 +60,15 @@ function ProjectCard({
       initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.45, delay: (index % 3) * 0.08, ease: "easeOut" }}
+      transition={{
+        duration: 0.45,
+        delay: (index % 3) * 0.08,
+        ease: "easeOut",
+      }}
       className="group flex flex-col overflow-hidden rounded-[16px] border border-border bg-card transition-all duration-300 hover:-translate-y-1.5 hover:border-card-hover-border hover:shadow-card"
     >
       {/* Carousel Gambar */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-surface-soft">
+      <div className="relative aspect-[1900/907] w-full overflow-hidden border-b border-border bg-surface-soft">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentSlide}
@@ -74,22 +92,20 @@ function ProjectCard({
                   <FolderGit2 size={20} aria-hidden="true" />
                 </div>
                 <span className="font-mono text-[11px] font-medium text-muted">
-                  {project.id}-{currentSlide + 1}.preview rasio 16:10
+                  {project.id}-preview Rasio: 1900/907
                 </span>
               </div>
             )}
           </motion.div>
         </AnimatePresence>
 
-        {/* Kontrol Slider (hanya muncul jika gambar > 1) */}
+        {/* Kontrol Slider */}
         {hasMultiple && (
           <>
-            {/* Counter Slide (Pojok Kanan Atas) */}
             <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-black/60 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-white backdrop-blur-xs">
               {currentSlide + 1} / {totalSlides}
             </span>
 
-            {/* Tombol Prev */}
             <button
               type="button"
               onClick={prevSlide}
@@ -99,7 +115,6 @@ function ProjectCard({
               <ChevronLeft size={16} />
             </button>
 
-            {/* Tombol Next */}
             <button
               type="button"
               onClick={nextSlide}
@@ -109,7 +124,6 @@ function ProjectCard({
               <ChevronRight size={16} />
             </button>
 
-            {/* Indikator Dots (Bawah Tengah) */}
             <div
               role="tablist"
               aria-label="Project screenshots"
@@ -117,6 +131,7 @@ function ProjectCard({
             >
               {project.images.map((_, dotIndex) => {
                 const isSelected = dotIndex === currentSlide;
+
                 return (
                   <button
                     key={dotIndex}
@@ -164,7 +179,7 @@ function ProjectCard({
           ))}
         </div>
 
-        {/* Tombol Lihat Code / Demo */}
+        {/* Tombol Code / Demo */}
         {(project.codeUrl || project.demoUrl) && (
           <div className="mt-6 flex items-center gap-2.5 border-t border-border pt-4">
             {project.codeUrl && (
@@ -197,7 +212,7 @@ function ProjectCard({
   );
 }
 
-export function ProjectsSection() {
+export function ProjectsSection({ projects }: ProjectsSectionProps) {
   return (
     <section
       id="projects"
@@ -210,9 +225,11 @@ export function ProjectsSection() {
               <span className="h-[2px] w-[30px] shrink-0 bg-blue" />
               SELECTED WORK
             </div>
+
             <h2 className="mt-5 max-w-[650px] text-[clamp(30px,4vw,50px)] leading-[1.2] font-extrabold tracking-[-0.03em] text-heading sm:tracking-[-0.04em]">
               Projects that turn ideas into reality.
             </h2>
+
             <p className="mt-5 max-w-[620px] text-[14px] leading-[1.8] text-muted sm:text-[15px] sm:leading-[1.9]">
               Explore my software development, application, and technology
               projects.

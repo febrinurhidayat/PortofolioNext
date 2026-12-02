@@ -1,3 +1,4 @@
+
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { HeroSection } from "@/components/sections/HeroSection";
@@ -7,17 +8,32 @@ import { SkillsSection } from "@/components/sections/SkillsSection";
 import { CertificatesSection } from "@/components/sections/CertificatesSection";
 import { ContactSection } from "@/components/sections/ContactSection";
 
-export default function Home() {
+import {
+  getIntroCards,
+  getProjects,
+  getSkills,
+  getCertificates,
+} from "@/lib/supabase/queries";
+
+export default async function Home() {
+  const [introCards, projects, skills, certificates] =
+    await Promise.all([
+      getIntroCards(),
+      getProjects(),
+      getSkills(),
+      getCertificates(),
+    ]);
+
   return (
     <>
       <Navbar />
 
       <main>
         <HeroSection />
-        <AboutSection />
-        <ProjectsSection />
-        <SkillsSection />
-        <CertificatesSection />
+        <AboutSection introCards={introCards} />
+        <ProjectsSection projects={projects} />
+        <SkillsSection skills={skills} />
+        <CertificatesSection certificates={certificates} />
         <ContactSection />
       </main>
 

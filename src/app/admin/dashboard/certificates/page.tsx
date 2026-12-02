@@ -2,13 +2,40 @@ import { createClient } from "@/lib/supabase/server";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 
 import { CertificateFormDialog } from "./certificate-form-dialog";
 import { DeleteCertificateButton } from "./delete-certificate-button";
 
-import { Award, CalendarDays, Car, ExternalLink } from "lucide-react";
+import {
+  Award,
+  CalendarDays,
+  ExternalLink,
+  ImageIcon,
+} from "lucide-react";
+
 import { FaAward, FaEye, FaEyeSlash } from "react-icons/fa";
+
+type CertificateMedia = {
+  id: string;
+  file_url: string;
+  file_type: "image";
+  sort_order: number;
+};
+
+type CertificateItem = {
+  id: string;
+  title: string;
+  issuer: string;
+  issue_date: string;
+  valid_until: string | null;
+  credential_id: string | null;
+  image_url: string | null;
+  credential_url: string | null;
+  is_published: boolean;
+  sort_order: number;
+  certificate_skills: { skill: string }[];
+  certificate_media: CertificateMedia[];
+};
 
 export default async function CertificatesPage() {
   const supabase = await createClient();
@@ -24,6 +51,12 @@ export default async function CertificatesPage() {
         *,
         certificate_skills (
           skill
+        ),
+        certificate_media (
+          id,
+          file_url,
+          file_type,
+          sort_order
         )
       `,
       )
@@ -43,7 +76,15 @@ export default async function CertificatesPage() {
     throw new Error(skillsError.message);
   }
 
-  const certificateList = certificates ?? [];
+  const certificateList: CertificateItem[] = (
+    (certificates as CertificateItem[] | null) ?? []
+  ).map((certificate) => ({
+    ...certificate,
+    certificate_media: [...(certificate.certificate_media ?? [])].sort(
+      (a, b) => a.sort_order - b.sort_order,
+    ),
+  }));
+
   const skillList = skills ?? [];
 
   const publishedCount = certificateList.filter(
@@ -109,12 +150,11 @@ export default async function CertificatesPage() {
           </CardContent>
         </Card>
       </div>
+
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-3">
-            <div>
-              <CardTitle>Daftar Sertifikat</CardTitle>
-            </div>
+            <CardTitle>Daftar Sertifikat</CardTitle>
             <Badge variant="secondary">
               {certificateList.length} Sertifikat
             </Badge>
@@ -134,104 +174,123 @@ export default async function CertificatesPage() {
             </Card>
           ) : (
             <div className="grid gap-4">
-              {certificateList.map((certificate) => (
-                <Card key={certificate.id} className="overflow-hidden">
-                  <CardContent className="p-4">
-                    <div className="flex flex-col gap-4 sm:flex-row">
-                      <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted sm:w-52">
-                        <img
-                          src={certificate.image_url}
-                          alt={certificate.title}
-                          className="h-full w-full object-contain"
-                        />
-                      </div>
+              {certificateList.map((certificate) => {
+                const primaryImage =
+                  certificate.image_url ||
+                  certificate.certificate_media[0]?.file_url;
 
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <h3 className="font-semibold">
-                              {certificate.title}
-                            </h3>
-                            <p className="text-sm text-muted-foreground">
-                              {certificate.issuer}
-                            </p>
+                return (
+                  <Card key={certificate.id} className="overflow-hidden">
+                    <CardContent className="p-4">
+                      <div className="flex flex-col gap-4 sm:flex-row">
+                        <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted sm:w-52">
+                          {primaryImage ? (
+                            <img
+                              src={primaryImage}
+                              alt={certificate.title}
+                              className="h-full w-full object-contain"
+                            />
+                          ) : (
+                            <div className="flex flex-col items-center gap-1 text-muted-foreground">
+                              <ImageIcon className="size-8 opacity-50" />
+                              <span className="text-xs">Tanpa gambar</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <h3 className="font-semibold">
+                                {certificate.title}
+                              </h3>
+                              <p className="text-sm text-muted-foreground">
+                                {certificate.issuer}
+                              </p>
+                            </div>
+
+                            <Badge
+                              variant={
+                                certificate.is_published
+                                  ? "outline"
+                                  : "secondary"
+                              }
+                              className={
+                                certificate.is_published
+                                  ? "bg-emerald-600 px-3 py-3 text-xs text-white hover:bg-emerald-700"
+                                  : "bg-amber-500 px-3 py-3 text-xs text-white hover:bg-amber-600"
+                              }
+                            >
+                              {certificate.is_published ? "Published" : "Draft"}
+                            </Badge>
                           </div>
 
-                          <Badge
-                            variant={
-                              certificate.is_published ? "outline" : "secondary"
-                            }
-                            className={`
-                            ${certificate.is_published ? "py-3 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs" : "px-3 py-3 bg-amber-500 hover:bg-amber-600 text-white text-xs"}
-                          `}
-                          >
-                            {certificate.is_published ? "Published" : "Draft"}
-                          </Badge>
-                        </div>
-
-                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <CalendarDays className="size-3.5 text-emerald-600" />
-                            Terbit: {certificate.issue_date}
-                          </span>
-
-                          {certificate.valid_until && (
-                            <span>
-                              Berlaku sampai: {certificate.valid_until}
+                          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1">
+                              <CalendarDays className="size-3.5 text-emerald-600" />
+                              Terbit: {certificate.issue_date}
                             </span>
+
+                            {certificate.valid_until && (
+                              <span>
+                                Berlaku sampai: {certificate.valid_until}
+                              </span>
+                            )}
+
+                            <span>Urutan: {certificate.sort_order}</span>
+                            <span className="flex items-center gap-1">
+                              <ImageIcon className="size-3.5" />
+                              {certificate.certificate_media.length} gambar
+                            </span>
+                          </div>
+
+                          {certificate.credential_id && (
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              Credential ID: {certificate.credential_id}
+                            </p>
                           )}
 
-                          <span>Urutan: {certificate.sort_order}</span>
-                        </div>
-
-                        {certificate.credential_id && (
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            Credential ID: {certificate.credential_id}
-                          </p>
-                        )}
-
-                        <div className="mt-3 flex flex-wrap gap-1.5">
-                          {certificate.certificate_skills?.map(
-                            (item: { skill: string }) => (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {certificate.certificate_skills?.map((item) => (
                               <Badge
                                 key={item.skill}
                                 variant="outline"
-                                className="px-3 py-3 bg-blue-600 hover:bg-blue-700 text-white"
+                                className="bg-blue-600 px-3 py-3 text-white hover:bg-blue-700"
                               >
                                 {item.skill}
                               </Badge>
-                            ),
-                          )}
-                        </div>
+                            ))}
+                          </div>
 
-                        <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-4">
-                          {certificate.credential_url && (
-                            <a
-                              href={certificate.credential_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mr-auto inline-flex items-center gap-1 text-sm text-primary hover:underline"
-                            >
-                              Lihat Credential
-                              <ExternalLink className="size-3.5" />
-                            </a>
-                          )}
+                          <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-4">
+                            {certificate.credential_url && (
+                              <a
+                                href={certificate.credential_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mr-auto inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                              >
+                                Lihat Credential
+                                <ExternalLink className="size-3.5" />
+                              </a>
+                            )}
 
-                          <CertificateFormDialog
-                            certificate={certificate}
-                            availableSkills={skillList}
-                          />
+                            <CertificateFormDialog
+                              certificate={certificate}
+                              availableSkills={skillList}
+                            />
 
-                          <DeleteCertificateButton
-                            certificateId={certificate.id}
-                            certificateTitle={certificate.title}
-                          />
+                            <DeleteCertificateButton
+                              certificateId={certificate.id}
+                              certificateTitle={certificate.title}
+                            />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </CardContent>

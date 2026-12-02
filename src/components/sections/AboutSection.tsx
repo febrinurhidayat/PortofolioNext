@@ -1,11 +1,22 @@
+
 "use client";
 
 import { useRef } from "react";
 import { useReducedMotion } from "motion/react";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { introCards } from "@/data/portfolio";
 
-export function AboutSection() {
+type IntroCard = {
+  id: string;
+  number: string;
+  title: string;
+  description: string;
+};
+
+type AboutSectionProps = {
+  introCards: IntroCard[];
+};
+
+export function AboutSection({ introCards }: AboutSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const shouldReduceMotion = useReducedMotion();
 
@@ -40,7 +51,7 @@ export function AboutSection() {
         },
       });
     },
-    { scope: sectionRef, dependencies: [shouldReduceMotion] },
+    { scope: sectionRef, dependencies: [shouldReduceMotion, introCards.length] },
   );
 
   return (
@@ -71,7 +82,7 @@ export function AboutSection() {
         <div className="intro-grid mt-[35px] grid grid-cols-1 gap-[14px] sm:mt-[55px] sm:grid-cols-2 sm:gap-5 min-[901px]:grid-cols-3">
           {introCards.map((card) => (
             <article
-              key={card.number}
+              key={card.id}
               className="intro-card rounded-[13px] border border-border bg-card p-6 transition-all duration-300 sm:p-[30px] sm:hover:-translate-y-1.5 sm:hover:border-card-hover-border sm:hover:shadow-card sm:last:odd:col-span-full min-[901px]:last:odd:col-span-1"
             >
               <span className="text-[12px] font-extrabold text-blue">

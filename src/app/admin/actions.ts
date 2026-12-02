@@ -499,7 +499,23 @@ export async function deleteSkill(id: string) {
   };
 }
 
+
+// Helper untuk mengekstrak path file dari Public URL Supabase Storage
+function extractStoragePathFromUrl(fileUrl: string, bucket = "certificates") {
+  const marker = `/storage/v1/object/public/${bucket}/`;
+  const index = fileUrl.indexOf(marker);
+  if (index === -1) return null;
+  return decodeURIComponent(fileUrl.slice(index + marker.length));
+}
+
 // CRUD CERTIFICATES
+export type CertificateMediaInput = {
+  id?: string; // Opsional: ada jika media lama
+  file_url: string;
+  file_type: "image";
+  sort_order: number;
+};
+
 export type CertificateInput = {
   id: string;
   title: string;
@@ -507,47 +523,45 @@ export type CertificateInput = {
   issue_date: string;
   valid_until: string;
   credential_id: string;
-  image_url: string;
+  image_url?: string;
   credential_url: string;
   skills: string[];
   is_published: boolean;
   sort_order: number;
+  media: CertificateMediaInput[]; // Berisi media lama yang dipertahankan + media baru
 };
 
 function normalizeCertificateSkills(skills: string[]) {
   return [...new Set(skills.map((skill) => skill.trim()).filter(Boolean))];
 }
 
+function normalizeCertificateMedia(media: CertificateMediaInput[]) {
+  return media
+    .filter((item) => item.file_url.trim())
+    .map((item, index) => ({
+      file_url: item.file_url.trim(),
+      file_type: "image" as const,
+      sort_order: Number.isInteger(item.sort_order) ? item.sort_order : index,
+    }));
+}
+
 function validateCertificateInput(input: CertificateInput) {
-  if (!input.id.trim()) {
-    return "ID sertifikat wajib diisi.";
-  }
-
-  if (!input.title.trim()) {
-    return "Nama sertifikat wajib diisi.";
-  }
-
-  if (!input.issuer.trim()) {
-    return "Penerbit sertifikat wajib diisi.";
-  }
-
-  if (!input.issue_date) {
-    return "Tanggal terbit wajib diisi.";
-  }
-
-  if (!input.image_url.trim()) {
-    return "Gambar sertifikat wajib diunggah.";
-  }
-
+  if (!input.id.trim()) return "ID sertifikat wajib diisi.";
+  if (!input.title.trim()) return "Nama sertifikat wajib diisi.";
+  if (!input.issuer.trim()) return "Penerbit sertifikat wajib diisi.";
+  if (!input.issue_date) return "Tanggal terbit wajib diisi.";
   if (!Number.isInteger(input.sort_order)) {
     return "Urutan harus berupa bilangan bulat.";
   }
-
-  if (
-    input.valid_until &&
-    input.valid_until < input.issue_date
-  ) {
+  if (input.valid_until && input.valid_until < input.issue_date) {
     return "Tanggal kedaluwarsa tidak boleh sebelum tanggal terbit.";
+  }
+
+  for (const item of input.media ?? []) {
+    if (!item.file_url.trim()) return "URL gambar sertifikat tidak valid.";
+    if (item.file_type !== "image") {
+      return "Sertifikat hanya mendukung file gambar.";
+    }
   }
 
   return null;
@@ -564,12 +578,12 @@ export async function createCertificate(input: CertificateInput) {
   const supabase = await verifyAdmin();
 
   const validationError = validateCertificateInput(input);
-
   if (validationError) {
     return { success: false, message: validationError };
   }
 
   const certificateId = input.id.trim();
+  const media = normalizeCertificateMedia(input.media ?? []);
 
   const { error: certificateError } = await supabase
     .from("certificates")
@@ -580,7 +594,7 @@ export async function createCertificate(input: CertificateInput) {
       issue_date: input.issue_date,
       valid_until: input.valid_until || null,
       credential_id: input.credential_id.trim() || null,
-      image_url: input.image_url.trim(),
+      image_url: media[0]?.file_url || null, // Simpan gambar pertama sebagai thumbnail utama
       credential_url: input.credential_url.trim() || null,
       is_published: input.is_published,
       sort_order: input.sort_order,
@@ -590,8 +604,7 @@ export async function createCertificate(input: CertificateInput) {
     return { success: false, message: certificateError.message };
   }
 
-  const skills = normalizeCertificateSkills(input.skills);
-
+  const skills = normalizeCertificateSkills(input.skills ?? []);
   if (skills.length > 0) {
     const { error: skillsError } = await supabase
       .from("certificate_skills")
@@ -603,21 +616,31 @@ export async function createCertificate(input: CertificateInput) {
       );
 
     if (skillsError) {
-      await supabase
-        .from("certificates")
-        .delete()
-        .eq("id", certificateId);
-
+      await supabase.from("certificates").delete().eq("id", certificateId);
       return { success: false, message: skillsError.message };
     }
   }
 
-  refreshCertificatePages();
+  if (media.length > 0) {
+    const { error: mediaError } = await supabase
+      .from("certificate_media")
+      .insert(
+        media.map((item, idx) => ({
+          certificate_id: certificateId,
+          file_url: item.file_url,
+          file_type: "image",
+          sort_order: idx,
+        }))
+      );
 
-  return {
-    success: true,
-    message: "Sertifikat berhasil ditambahkan.",
-  };
+    if (mediaError) {
+      await supabase.from("certificates").delete().eq("id", certificateId);
+      return { success: false, message: mediaError.message };
+    }
+  }
+
+  refreshCertificatePages();
+  return { success: true, message: "Sertifikat berhasil ditambahkan." };
 }
 
 // Edit sertifikat
@@ -628,21 +651,29 @@ export async function updateCertificate(
   const supabase = await verifyAdmin();
 
   const validationError = validateCertificateInput(input);
-
   if (validationError) {
     return { success: false, message: validationError };
   }
 
-  if (
-    !certificateId.trim() ||
-    certificateId !== input.id.trim()
-  ) {
-    return {
-      success: false,
-      message: "ID sertifikat tidak valid.",
-    };
+  if (!certificateId.trim() || certificateId !== input.id.trim()) {
+    return { success: false, message: "ID sertifikat tidak valid." };
   }
 
+  const media = normalizeCertificateMedia(input.media ?? []);
+
+  // Ambil media lama dari DB untuk mendeteksi file mana yang dihapus user
+  const { data: oldMediaRows } = await supabase
+    .from("certificate_media")
+    .select("file_url")
+    .eq("certificate_id", certificateId);
+
+  const keptUrls = new Set(media.map((m) => m.file_url));
+  const removedStoragePaths = (oldMediaRows ?? [])
+    .filter((row) => !keptUrls.has(row.file_url))
+    .map((row) => extractStoragePathFromUrl(row.file_url))
+    .filter((path): path is string => Boolean(path));
+
+  // Perbarui informasi sertifikat
   const { error: certificateError } = await supabase
     .from("certificates")
     .update({
@@ -651,7 +682,7 @@ export async function updateCertificate(
       issue_date: input.issue_date,
       valid_until: input.valid_until || null,
       credential_id: input.credential_id.trim() || null,
-      image_url: input.image_url.trim(),
+      image_url: media[0]?.file_url || null, // Sinkronkan thumbnail utama
       credential_url: input.credential_url.trim() || null,
       is_published: input.is_published,
       sort_order: input.sort_order,
@@ -663,6 +694,7 @@ export async function updateCertificate(
     return { success: false, message: certificateError.message };
   }
 
+  // Sinkronkan skill
   const { error: deleteSkillsError } = await supabase
     .from("certificate_skills")
     .delete()
@@ -672,8 +704,7 @@ export async function updateCertificate(
     return { success: false, message: deleteSkillsError.message };
   }
 
-  const skills = normalizeCertificateSkills(input.skills);
-
+  const skills = normalizeCertificateSkills(input.skills ?? []);
   if (skills.length > 0) {
     const { error: insertSkillsError } = await supabase
       .from("certificate_skills")
@@ -689,12 +720,40 @@ export async function updateCertificate(
     }
   }
 
-  refreshCertificatePages();
+  // Sinkronkan ulang media (hapus lama di DB, insert daftar final yang rapi)
+  const { error: deleteMediaError } = await supabase
+    .from("certificate_media")
+    .delete()
+    .eq("certificate_id", certificateId);
 
-  return {
-    success: true,
-    message: "Sertifikat berhasil diperbarui.",
-  };
+  if (deleteMediaError) {
+    return { success: false, message: deleteMediaError.message };
+  }
+
+  if (media.length > 0) {
+    const { error: mediaError } = await supabase
+      .from("certificate_media")
+      .insert(
+        media.map((item, idx) => ({
+          certificate_id: certificateId,
+          file_url: item.file_url,
+          file_type: "image",
+          sort_order: idx,
+        }))
+      );
+
+    if (mediaError) {
+      return { success: false, message: mediaError.message };
+    }
+  }
+
+  // Bersihkan file yang dihapus dari Supabase Storage
+  if (removedStoragePaths.length > 0) {
+    await supabase.storage.from("certificates").remove(removedStoragePaths);
+  }
+
+  refreshCertificatePages();
+  return { success: true, message: "Sertifikat berhasil diperbarui." };
 }
 
 // Hapus sertifikat
@@ -702,11 +761,14 @@ export async function deleteCertificate(certificateId: string) {
   const supabase = await verifyAdmin();
 
   if (!certificateId.trim()) {
-    return {
-      success: false,
-      message: "ID sertifikat tidak valid.",
-    };
+    return { success: false, message: "ID sertifikat tidak valid." };
   }
+
+  // Ambil daftar file sebelum row terhapus cascade
+  const { data: mediaRows } = await supabase
+    .from("certificate_media")
+    .select("file_url")
+    .eq("certificate_id", certificateId);
 
   const { error } = await supabase
     .from("certificates")
@@ -717,10 +779,15 @@ export async function deleteCertificate(certificateId: string) {
     return { success: false, message: error.message };
   }
 
-  refreshCertificatePages();
+  // Hapus semua file gambar terkait dari Supabase Storage
+  const storagePaths = (mediaRows ?? [])
+    .map((row) => extractStoragePathFromUrl(row.file_url))
+    .filter((path): path is string => Boolean(path));
 
-  return {
-    success: true,
-    message: "Sertifikat berhasil dihapus.",
-  };
+  if (storagePaths.length > 0) {
+    await supabase.storage.from("certificates").remove(storagePaths);
+  }
+
+  refreshCertificatePages();
+  return { success: true, message: "Sertifikat berhasil dihapus." };
 }

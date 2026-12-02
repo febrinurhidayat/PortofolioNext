@@ -1,17 +1,21 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { toast } from "sonner";
+
 import {
   createCertificate,
   updateCertificate,
   type CertificateInput,
 } from "@/app/admin/actions";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+
 import {
   Dialog,
   DialogContent,
@@ -21,9 +25,22 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
 
-import { Plus, Upload, X, Loader2, Edit } from "lucide-react";
+import {
+  Plus,
+  Upload,
+  X,
+  Loader2,
+  Edit,
+  ImageIcon,
+} from "lucide-react";
+
+type CertificateMedia = {
+  id: string;
+  file_url: string;
+  file_type: "image" | "pdf";
+  sort_order: number;
+};
 
 type Certificate = {
   id: string;
@@ -32,11 +49,12 @@ type Certificate = {
   issue_date: string;
   valid_until: string | null;
   credential_id: string | null;
-  image_url: string;
+  image_url: string | null;
   credential_url: string | null;
   is_published: boolean;
   sort_order: number;
   certificate_skills: { skill: string }[];
+  certificate_media: CertificateMedia[];
 };
 
 type SkillOption = {
@@ -48,6 +66,14 @@ type Props = {
   certificate?: Certificate;
   availableSkills: SkillOption[];
 };
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
 const initialForm: CertificateInput = {
   id: "",
@@ -61,15 +87,27 @@ const initialForm: CertificateInput = {
   skills: [],
   is_published: true,
   sort_order: 0,
+  media: [],
 };
 
-export function CertificateFormDialog({ certificate, availableSkills }: Props) {
+export function CertificateFormDialog({
+  certificate,
+  availableSkills,
+}: Props) {
+  const router = useRouter();
   const isEdit = Boolean(certificate);
 
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending] = useTransition();
   const [isUploading, setIsUploading] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [retainedMedia, setRetainedMedia] = useState<CertificateMedia[]>(() =>
+    (certificate?.certificate_media ?? [])
+      .filter((media) => media.file_type === "image")
+      .slice()
+      .sort((a, b) => a.sort_order - b.sort_order)
+  );
 
   const [form, setForm] = useState<CertificateInput>(() => ({
     ...initialForm,
@@ -81,15 +119,55 @@ export function CertificateFormDialog({ certificate, availableSkills }: Props) {
           issue_date: certificate.issue_date,
           valid_until: certificate.valid_until ?? "",
           credential_id: certificate.credential_id ?? "",
-          image_url: certificate.image_url,
+          image_url: certificate.image_url ?? "",
           credential_url: certificate.credential_url ?? "",
           skills:
             certificate.certificate_skills?.map((item) => item.skill) ?? [],
           is_published: certificate.is_published,
           sort_order: certificate.sort_order,
+          media: [],
         }
       : {}),
   }));
+
+  function resetForm() {
+    setForm({
+      ...initialForm,
+      ...(certificate
+        ? {
+            id: certificate.id,
+            title: certificate.title,
+            issuer: certificate.issuer,
+            issue_date: certificate.issue_date,
+            valid_until: certificate.valid_until ?? "",
+            credential_id: certificate.credential_id ?? "",
+            image_url: certificate.image_url ?? "",
+            credential_url: certificate.credential_url ?? "",
+            skills:
+              certificate.certificate_skills?.map((item) => item.skill) ?? [],
+            is_published: certificate.is_published,
+            sort_order: certificate.sort_order,
+            media: [],
+          }
+        : {}),
+    });
+
+    setRetainedMedia(
+      (certificate?.certificate_media ?? [])
+        .filter((media) => media.file_type === "image")
+        .slice()
+        .sort((a, b) => a.sort_order - b.sort_order)
+    );
+
+    setSelectedFiles([]);
+  }
+
+  function handleOpenChange(value: boolean) {
+    setOpen(value);
+    if (value) {
+      resetForm();
+    }
+  }
 
   function updateField<K extends keyof CertificateInput>(
     key: K,
@@ -110,67 +188,90 @@ export function CertificateFormDialog({ certificate, availableSkills }: Props) {
     }));
   }
 
-  function handleFileChange(file: File | null) {
-    if (!file) return;
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const validFiles = files.filter((file) => {
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        toast.error(`${file.name}: format gambar tidak didukung.`);
+        return false;
+      }
 
-    if (!allowedTypes.includes(file.type)) {
-      toast.error("Format gambar harus JPG, PNG, atau WebP.");
-      return;
-    }
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error(`${file.name}: ukuran maksimal 5 MB.`);
+        return false;
+      }
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Ukuran gambar maksimal 5 MB.");
-      return;
-    }
+      return true;
+    });
 
-    setSelectedFile(file);
+    setSelectedFiles((previous) => [...previous, ...validFiles]);
+    event.target.value = "";
   }
 
-  async function uploadCertificateImage() {
-    if (!selectedFile) return form.image_url;
+  function removeSelectedFile(index: number) {
+    setSelectedFiles((previous) =>
+      previous.filter((_, i) => i !== index),
+    );
+  }
 
-    setIsUploading(true);
+  function removeRetainedMedia(mediaId: string) {
+    setRetainedMedia((previous) =>
+      previous.filter((item) => item.id !== mediaId)
+    );
+  }
+
+  async function uploadImages(certificateId: string) {
+    const supabase = createClient();
+
+    const uploadedPaths: string[] = [];
+    const uploadedMedia: CertificateInput["media"] = [];
 
     try {
-      const supabase = createClient();
+      for (const [index, file] of selectedFiles.entries()) {
+        const extension =
+          file.name.split(".").pop()?.toLowerCase() || "jpg";
 
-      const safeName = selectedFile.name
-        .toLowerCase()
-        .replace(/[^a-z0-9.-]/g, "-");
+        const path = `${certificateId}/${crypto.randomUUID()}.${extension}`;
 
-      const filePath = `${form.id.trim()}/${Date.now()}-${safeName}`;
+        const { error } = await supabase.storage
+          .from("certificates")
+          .upload(path, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type,
+          });
 
-      const { error } = await supabase.storage
-        .from("certificates")
-        .upload(filePath, selectedFile, {
-          cacheControl: "3600",
-          upsert: false,
-          contentType: selectedFile.type,
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        uploadedPaths.push(path);
+
+        const { data } = supabase.storage
+          .from("certificates")
+          .getPublicUrl(path);
+
+        uploadedMedia.push({
+          file_url: data.publicUrl,
+          file_type: "image",
+          sort_order: retainedMedia.length + index,
         });
+      }
 
-      if (error) throw error;
-
-      const { data } = supabase.storage
-        .from("certificates")
-        .getPublicUrl(filePath);
-
-      return data.publicUrl;
+      return { uploadedMedia, uploadedPaths };
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Gagal mengunggah gambar sertifikat.";
+      if (uploadedPaths.length > 0) {
+        await supabase.storage
+          .from("certificates")
+          .remove(uploadedPaths);
+      }
 
-      toast.error(message);
-      return null;
-    } finally {
-      setIsUploading(false);
+      throw error;
     }
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!form.id.trim() || !form.title.trim() || !form.issuer.trim()) {
@@ -183,18 +284,43 @@ export function CertificateFormDialog({ certificate, availableSkills }: Props) {
       return;
     }
 
-    startTransition(async () => {
-      const imageUrl = await uploadCertificateImage();
+    const parsedSortOrder = Number(form.sort_order);
 
-      if (!imageUrl) {
-        if (selectedFile) return;
-        toast.error("Gambar sertifikat wajib diisi.");
-        return;
-      }
+    if (!Number.isInteger(parsedSortOrder)) {
+      toast.error("Urutan harus berupa bilangan bulat.");
+      return;
+    }
+
+    setIsUploading(true);
+
+    let uploadedPaths: string[] = [];
+
+    try {
+      const uploaded = await uploadImages(form.id.trim());
+      uploadedPaths = uploaded.uploadedPaths;
+
+      const combinedMedia: CertificateInput["media"] = [
+        ...retainedMedia.map((item, idx) => ({
+          id: item.id,
+          file_url: item.file_url,
+          file_type: "image" as const,
+          sort_order: idx,
+        })),
+        ...uploaded.uploadedMedia,
+      ];
 
       const payload: CertificateInput = {
         ...form,
-        image_url: imageUrl,
+        id: form.id.trim(),
+        title: form.title.trim(),
+        issuer: form.issuer.trim(),
+        issue_date: form.issue_date,
+        valid_until: form.valid_until || "",
+        credential_id: form.credential_id.trim(),
+        credential_url: form.credential_url.trim(),
+        image_url: combinedMedia[0]?.file_url ?? "",
+        sort_order: parsedSortOrder,
+        media: combinedMedia,
       };
 
       const result = isEdit
@@ -202,27 +328,45 @@ export function CertificateFormDialog({ certificate, availableSkills }: Props) {
         : await createCertificate(payload);
 
       if (!result.success) {
+        if (uploadedPaths.length > 0) {
+          const supabase = createClient();
+          await supabase.storage
+            .from("certificates")
+            .remove(uploadedPaths);
+        }
+
         toast.error(result.message);
         return;
       }
 
       toast.success(result.message);
       setOpen(false);
-      window.location.reload();
-    });
+      router.refresh();
+    } catch (error) {
+      if (uploadedPaths.length > 0) {
+        const supabase = createClient();
+        await supabase.storage
+          .from("certificates")
+          .remove(uploadedPaths);
+      }
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat menyimpan sertifikat.",
+      );
+    } finally {
+      setIsUploading(false);
+    }
   }
 
-  const previewUrl = selectedFile
-    ? URL.createObjectURL(selectedFile)
-    : form.image_url;
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
           <Button
             size={isEdit ? "icon" : "default"}
-            variant="outline"
+            variant={isEdit ? "outline" : "default"}
             className={
               isEdit
                 ? undefined
@@ -248,7 +392,7 @@ export function CertificateFormDialog({ certificate, availableSkills }: Props) {
             {isEdit ? "Edit Sertifikat" : "Tambah Sertifikat"}
           </DialogTitle>
           <DialogDescription>
-            Lengkapi informasi sertifikat yang ingin ditampilkan di portofolio.
+            Lengkapi informasi sertifikat dan tambahkan gambar sertifikat.
           </DialogDescription>
         </DialogHeader>
 
@@ -352,53 +496,107 @@ export function CertificateFormDialog({ certificate, availableSkills }: Props) {
             />
           </div>
 
+          {/* Upload banyak gambar */}
           <div className="space-y-3">
-            <Label>Gambar Sertifikat</Label>
+            <div>
+              <Label>Gambar Sertifikat</Label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                JPG, PNG, atau WebP. Maksimal 5 MB per gambar.
+              </p>
+            </div>
 
-            {previewUrl ? (
-              <div className="relative overflow-hidden rounded-lg border bg-muted">
-                <img
-                  src={previewUrl}
-                  alt="Preview sertifikat"
-                  className="max-h-56 w-full object-contain"
-                />
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="icon"
-                  className="absolute right-2 top-2"
-                  onClick={() => {
-                    setSelectedFile(null);
-                    updateField("image_url", "");
-                  }}
-                >
-                  <X className="size-4" />
-                </Button>
-              </div>
-            ) : (
-              <label
-                htmlFor="certificate-image"
-                className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center transition hover:bg-muted/50"
-              >
-                <Upload className="mb-2 size-6 text-muted-foreground" />
-                <span className="text-sm font-medium">
-                  Klik untuk memilih gambar
-                </span>
-                <span className="mt-1 text-xs text-muted-foreground">
-                  JPG, PNG, atau WebP (maksimal 5 MB)
-                </span>
-              </label>
-            )}
+            <label
+              htmlFor="certificate-images"
+              className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center transition hover:bg-muted/50"
+            >
+              <Upload className="mb-2 size-6 text-muted-foreground" />
+              <span className="text-sm font-medium">
+                Klik untuk memilih gambar
+              </span>
+              <span className="mt-1 text-xs text-muted-foreground">
+                Kamu dapat memilih beberapa gambar sekaligus.
+              </span>
+            </label>
 
             <Input
-              id="certificate-image"
+              id="certificate-images"
               type="file"
               accept="image/jpeg,image/png,image/webp"
+              multiple
               className="hidden"
-              onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+              onChange={handleFileChange}
             />
+
+            {/* Gambar tersimpan */}
+            {retainedMedia.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">
+                  Gambar tersimpan ({retainedMedia.length})
+                </p>
+
+                {retainedMedia.map((media) => (
+                  <div
+                    key={media.id}
+                    className="flex items-center gap-2 rounded-md border p-2"
+                  >
+                    <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
+
+                    <a
+                      href={media.file_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-w-0 flex-1 truncate text-xs hover:underline"
+                    >
+                      {media.file_url.split("/").pop()}
+                    </a>
+
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => removeRetainedMedia(media.id)}
+                      title="Hapus gambar ini"
+                    >
+                      <X className="size-4 text-destructive" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Gambar baru */}
+            {selectedFiles.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">
+                  Gambar baru ({selectedFiles.length})
+                </p>
+
+                {selectedFiles.map((file, index) => (
+                  <div
+                    key={`${file.name}-${index}`}
+                    className="flex items-center gap-2 rounded-md border p-2"
+                  >
+                    <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
+
+                    <span className="min-w-0 flex-1 truncate text-xs">
+                      {file.name}
+                    </span>
+
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => removeSelectedFile(index)}
+                    >
+                      <X className="size-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
+          {/* Skills */}
           <div className="space-y-3">
             <Label>Skill Terkait</Label>
             <p className="text-xs text-muted-foreground">
@@ -431,6 +629,7 @@ export function CertificateFormDialog({ certificate, availableSkills }: Props) {
             </div>
           </div>
 
+          {/* Publish */}
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
               checked={form.is_published}
@@ -451,11 +650,19 @@ export function CertificateFormDialog({ certificate, availableSkills }: Props) {
               Batal
             </Button>
 
-            <Button type="submit" disabled={isPending || isUploading}>
+            <Button
+              type="submit"
+              disabled={isPending || isUploading}
+            >
               {(isPending || isUploading) && (
                 <Loader2 className="mr-2 size-4 animate-spin" />
               )}
-              {isEdit ? "Simpan Perubahan" : "Tambah Sertifikat"}
+
+              {isPending || isUploading
+                ? "Mengunggah..."
+                : isEdit
+                  ? "Simpan Perubahan"
+                  : "Tambah Sertifikat"}
             </Button>
           </DialogFooter>
         </form>
