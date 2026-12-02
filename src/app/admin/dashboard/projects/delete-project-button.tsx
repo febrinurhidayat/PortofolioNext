@@ -61,7 +61,7 @@ export function DeleteProjectButton({ projectId, title }: Props) {
             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             aria-label={`Hapus ${title}`}
           >
-            <Trash2 className="size-4" />
+            <Trash2 className="size-4 text-red-500" />
           </Button>
         }
       />

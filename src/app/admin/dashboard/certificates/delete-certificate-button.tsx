@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useTransition } from "react";
@@ -50,11 +49,12 @@ export function DeleteCertificateButton({
         render={
           <Button
             type="button"
-            variant="destructive"
             size="icon"
+            variant="outline"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             disabled={isPending}
           >
-            <Trash2 className="size-4" />
+            <Trash2 className="size-4 text-red-500" />
           </Button>
         }
       />
@@ -63,24 +63,17 @@ export function DeleteCertificateButton({
         <AlertDialogHeader>
           <AlertDialogTitle>Hapus sertifikat?</AlertDialogTitle>
           <AlertDialogDescription>
-            Sertifikat <strong>{certificateTitle}</strong> akan dihapus
-            secara permanen. Data skill terkait juga akan terhapus.
-            Tindakan ini tidak dapat dibatalkan.
+            Sertifikat <strong>{certificateTitle}</strong> akan dihapus secara
+            permanen. Data skill terkait juga akan terhapus. Tindakan ini tidak
+            dapat dibatalkan.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>
-            Batal
-          </AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>Batal</AlertDialogCancel>
 
-          <AlertDialogAction
-            onClick={handleDelete}
-            disabled={isPending}
-          >
-            {isPending && (
-              <Loader2 className="mr-2 size-4 animate-spin" />
-            )}
+          <AlertDialogAction onClick={handleDelete} disabled={isPending}>
+            {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
             Hapus Sertifikat
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Pencil, Plus } from "lucide-react";
+import { Edit, Loader2, Pencil, Plus } from "lucide-react";
 
 import { createSkill, updateSkill, type SkillInput } from "@/app/admin/actions";
 
@@ -39,15 +39,6 @@ type Skill = {
 
 type Props = {
   skill?: Skill | null;
-};
-
-const defaultValues: SkillInput = {
-  name: "",
-  icon_key: "code",
-  color: "#2563eb",
-  category: "tech",
-  sort_order: 0,
-  is_published: true,
 };
 
 export function SkillFormDialog({ skill = null }: Props) {
@@ -134,10 +125,11 @@ export function SkillFormDialog({ skill = null }: Props) {
           <Button
             size={isEdit ? "icon" : "default"}
             variant={isEdit ? "outline" : "default"}
+            className={!isEdit ? "bg-blue-600 text-white hover:bg-blue-700" : undefined}
             aria-label={isEdit ? "Edit skill" : undefined}
           >
             {isEdit ? (
-              <Pencil className="size-4" />
+              <Edit className="size-4 text-amber-500" />
             ) : (
               <>
                 <Plus className="mr-2 size-4" />

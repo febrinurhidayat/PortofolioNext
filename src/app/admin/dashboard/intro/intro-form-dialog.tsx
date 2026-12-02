@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Pencil, Loader2 } from "lucide-react";
+import { Plus, Loader2, Edit } from "lucide-react";
 
 import {
   createIntroCard,
@@ -115,8 +115,13 @@ export default function IntroFormDialog({ mode, card }: Props) {
         render={
           <Button
             size={mode === "create" ? "default" : "icon"}
-            variant={mode === "create" ? "default" : "outline"}
+            variant="outline"
             aria-label={mode === "edit" ? "Edit Intro Card" : undefined}
+            className={
+              mode === "edit"
+                ? undefined
+                : "bg-blue-600 text-white hover:bg-blue-700 hover:text-white"
+            }
           >
             {mode === "create" ? (
               <>
@@ -124,7 +129,7 @@ export default function IntroFormDialog({ mode, card }: Props) {
                 Tambah Card
               </>
             ) : (
-              <Pencil className="size-4" />
+              <Edit className="size-4 text-amber-500" />
             )}
           </Button>
         }

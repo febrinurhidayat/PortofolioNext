@@ -62,7 +62,7 @@ export function DeleteSkillButton({ skillId, name }: Props) {
             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             aria-label={`Hapus ${name}`}
           >
-            <Trash2 className="size-4" />
+            <Trash2 className="size-4 text-red-500" />
           </Button>
         }
       />

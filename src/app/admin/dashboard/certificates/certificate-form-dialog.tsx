@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import { Plus, Pencil, Upload, X, Loader2 } from "lucide-react";
+import { Plus, Upload, X, Loader2, Edit } from "lucide-react";
 
 type Certificate = {
   id: string;
@@ -220,12 +220,18 @@ export function CertificateFormDialog({ certificate, availableSkills }: Props) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button>
+          <Button
+            size={isEdit ? "icon" : "default"}
+            variant="outline"
+            className={
+              isEdit
+                ? undefined
+                : "bg-blue-600 text-white hover:bg-blue-700 hover:text-white"
+            }
+            aria-label={isEdit ? "Edit sertifikat" : undefined}
+          >
             {isEdit ? (
-              <>
-                <Pencil className="mr-2 size-4" />
-                Edit
-              </>
+              <Edit className="size-4 text-amber-500" />
             ) : (
               <>
                 <Plus className="mr-2 size-4" />

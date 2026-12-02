@@ -1,4 +1,3 @@
-
 import {
   LayoutDashboard,
   FolderKanban,
@@ -8,12 +7,7 @@ import {
   Eye,
 } from "lucide-react";
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,12 +18,7 @@ type StatCardProps = {
   icon: React.ElementType;
 };
 
-function StatCard({
-  title,
-  value,
-  description,
-  icon: Icon,
-}: StatCardProps) {
+function StatCard({ title, value, description, icon: Icon }: StatCardProps) {
   return (
     <Card className="border-border/70 shadow-sm transition-shadow hover:shadow-md">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -43,13 +32,9 @@ function StatCard({
       </CardHeader>
 
       <CardContent>
-        <div className="text-3xl font-bold tracking-tight">
-          {value}
-        </div>
+        <div className="text-3xl font-bold tracking-tight">{value}</div>
 
-        <p className="mt-1 text-xs text-muted-foreground">
-          {description}
-        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
   );
@@ -65,26 +50,18 @@ export default async function AdminDashboardPage() {
     skillsResult,
     certificatesResult,
   ] = await Promise.all([
-    supabase
-      .from("intro_cards")
-      .select("*", { count: "exact", head: true }),
+    supabase.from("intro_cards").select("*", { count: "exact", head: true }),
 
-    supabase
-      .from("projects")
-      .select("*", { count: "exact", head: true }),
+    supabase.from("projects").select("*", { count: "exact", head: true }),
 
     supabase
       .from("projects")
       .select("*", { count: "exact", head: true })
       .eq("is_published", true),
 
-    supabase
-      .from("skills")
-      .select("*", { count: "exact", head: true }),
+    supabase.from("skills").select("*", { count: "exact", head: true }),
 
-    supabase
-      .from("certificates")
-      .select("*", { count: "exact", head: true }),
+    supabase.from("certificates").select("*", { count: "exact", head: true }),
   ]);
 
   const stats = [
@@ -131,21 +108,13 @@ export default async function AdminDashboardPage() {
     <div className="space-y-8">
       {/* Page Heading */}
       <div className="space-y-2">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <LayoutDashboard className="size-4" />
-          <span>Administration</span>
-          <span>/</span>
-          <span>Dashboard</span>
-        </div>
-
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Dashboard Overview
           </h1>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            Selamat datang kembali! Berikut ringkasan konten
-            portofolio kamu.
+            Selamat datang kembali! Berikut ringkasan konten portofolio kamu.
           </p>
         </div>
       </div>
@@ -170,9 +139,7 @@ export default async function AdminDashboardPage() {
       {/* Database Status */}
       <Card className="border-border/70 shadow-sm">
         <CardHeader>
-          <CardTitle className="text-base">
-            Status Database
-          </CardTitle>
+          <CardTitle className="text-base">Status Database</CardTitle>
         </CardHeader>
 
         <CardContent>

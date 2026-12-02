@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -11,6 +10,7 @@ import {
   Upload,
   Image as ImageIcon,
   Loader2,
+  Edit,
 } from "lucide-react";
 
 import {
@@ -160,8 +160,8 @@ export function ProjectFormDialog({ project = null }: Props) {
         return false;
       }
 
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(`${file.name}: ukuran maksimal 5 MB.`);
+      if (file.size > 50 * 1024 * 1024) {
+        toast.error(`${file.name}: ukuran maksimal 50 MB.`);
         return false;
       }
 
@@ -308,10 +308,11 @@ export function ProjectFormDialog({ project = null }: Props) {
           <Button
             size={isEdit ? "icon" : "default"}
             variant={isEdit ? "outline" : "default"}
+            className={!isEdit ? "bg-blue-600 text-white hover:bg-blue-700" : undefined}
             aria-label={isEdit ? "Edit project" : undefined}
           >
             {isEdit ? (
-              <Pencil className="size-4" />
+              <Edit className="size-4 text-amber-500" />
             ) : (
               <>
                 <Plus className="mr-2 size-4" />

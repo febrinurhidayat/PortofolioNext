@@ -1,22 +1,12 @@
-
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
+import { PiCardsFill } from "react-icons/pi";
+import { RiDraftFill } from "react-icons/ri";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Plus,
-  PanelsTopLeft,
-  ArrowUpDown,
-  Pencil,
-} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PanelsTopLeft } from "lucide-react";
 import IntroFormDialog from "./intro-form-dialog";
 import DeleteIntroButton from "./delete-intro-button";
+import { MdPublishedWithChanges } from "react-icons/md";
 
 export default async function IntroPage() {
   const supabase = await createClient();
@@ -40,13 +30,6 @@ export default async function IntroPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
-            <PanelsTopLeft className="size-4" />
-            <span>Dashboard</span>
-            <span>/</span>
-            <span>Intro Cards</span>
-          </div>
-
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Intro Cards
           </h1>
@@ -60,43 +43,42 @@ export default async function IntroPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="border-border/70 shadow-sm">
-          <CardContent className="flex items-center gap-3 p-5">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <PanelsTopLeft className="size-5" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Total Cards</p>
-              <p className="text-2xl font-bold">{cards.length}</p>
-            </div>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Total Cards</CardTitle>
+            <PiCardsFill className="size-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{cards.length}</div>
+            <p className="text-xs text-muted-foreground">Semua cards</p>
           </CardContent>
         </Card>
 
-        <Card className="border-border/70 shadow-sm">
-          <CardContent className="flex items-center gap-3 p-5">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
-              <PanelsTopLeft className="size-5" />
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">
+              Total Published
+            </CardTitle>
+            <MdPublishedWithChanges className="size-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {cards.filter((card) => card.is_published).length}
             </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Published</p>
-              <p className="text-2xl font-bold">
-                {cards.filter((card) => card.is_published).length}
-              </p>
-            </div>
+            <p className="text-xs text-muted-foreground">Semua published</p>
           </CardContent>
         </Card>
 
-        <Card className="border-border/70 shadow-sm">
-          <CardContent className="flex items-center gap-3 p-5">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
-              <ArrowUpDown className="size-5" />
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Total Drafts</CardTitle>
+            <RiDraftFill className="size-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {cards.filter((card) => !card.is_published).length}
             </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Draft</p>
-              <p className="text-2xl font-bold">
-                {cards.filter((card) => !card.is_published).length}
-              </p>
-            </div>
+            <p className="text-xs text-muted-foreground">Semua draft</p>
           </CardContent>
         </Card>
       </div>
@@ -106,14 +88,8 @@ export default async function IntroPage() {
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div>
               <CardTitle className="text-base">Daftar Intro Cards</CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Semua kartu yang tersimpan di database.
-              </p>
             </div>
-
-            <Badge variant="secondary">
-              {cards.length} Data
-            </Badge>
+            <Badge variant="secondary">{cards.length} Cards</Badge>
           </div>
         </CardHeader>
 
@@ -125,7 +101,8 @@ export default async function IntroPage() {
               </div>
               <h3 className="font-semibold">Belum ada Intro Cards</h3>
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                Tambahkan kartu pertama untuk mulai mengelola informasi portofolio.
+                Tambahkan kartu pertama untuk mulai mengelola informasi
+                portofolio.
               </p>
               <div className="mt-5">
                 <IntroFormDialog mode="create" />
@@ -147,16 +124,15 @@ export default async function IntroPage() {
 
                 <tbody>
                   {cards.map((card) => (
-                    <tr key={card.id} className="border-b last:border-0 hover:bg-muted/30">
+                    <tr
+                      key={card.id}
+                      className="border-b last:border-0 hover:bg-muted/10"
+                    >
                       <td className="px-3 py-4">
-                        <Badge variant="outline">
-                          {card.sort_order}
-                        </Badge>
+                        <Badge variant="outline">{card.sort_order}</Badge>
                       </td>
 
-                      <td className="px-3 py-4 font-semibold">
-                        {card.number}
-                      </td>
+                      <td className="px-3 py-4 font-semibold">{card.number}</td>
 
                       <td className="max-w-[180px] px-3 py-4 font-medium">
                         {card.title}
@@ -168,11 +144,14 @@ export default async function IntroPage() {
 
                       <td className="px-3 py-4">
                         {card.is_published ? (
-                          <Badge className="bg-emerald-600 hover:bg-emerald-600">
+                          <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white">
                             Published
                           </Badge>
                         ) : (
-                          <Badge variant="secondary">
+                          <Badge
+                            variant="outline"
+                            className="bg-amber-500 hover:bg-amber-600 text-white"
+                          >
                             Draft
                           </Badge>
                         )}
@@ -180,14 +159,8 @@ export default async function IntroPage() {
 
                       <td className="px-3 py-4">
                         <div className="flex justify-end gap-2">
-                          <IntroFormDialog
-                            mode="edit"
-                            card={card}
-                          />
-                          <DeleteIntroButton
-                            id={card.id}
-                            title={card.title}
-                          />
+                          <IntroFormDialog mode="edit" card={card} />
+                          <DeleteIntroButton id={card.id} title={card.title} />
                         </div>
                       </td>
                     </tr>

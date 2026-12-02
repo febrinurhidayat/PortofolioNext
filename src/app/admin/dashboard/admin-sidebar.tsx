@@ -1,8 +1,7 @@
-
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import {
   LayoutDashboard,
@@ -11,7 +10,6 @@ import {
   Code2,
   Award,
   LogOut,
-  BriefcaseBusiness,
 } from "lucide-react";
 
 import { logoutAdmin } from "@/app/admin/actions";
@@ -59,7 +57,6 @@ const navigation = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
-  const router = useRouter();
 
   return (
     <Sidebar collapsible="icon" variant="inset">
@@ -71,10 +68,6 @@ export default function AdminSidebar() {
               size="lg"
               className="cursor-default hover:bg-transparent"
             >
-              <div className="flex aspect-square size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <BriefcaseBusiness className="size-5" />
-              </div>
-
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">
                   Portfolio Admin
@@ -91,9 +84,7 @@ export default function AdminSidebar() {
       {/* Navigation */}
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>
-            MENU UTAMA
-          </SidebarGroupLabel>
+          <SidebarGroupLabel>MENU UTAMA</SidebarGroupLabel>
 
           <SidebarMenu>
             {navigation.map((item) => {
@@ -108,7 +99,16 @@ export default function AdminSidebar() {
                   <SidebarMenuButton
                     isActive={isActive}
                     tooltip={item.title}
-                    onClick={() => router.push(item.url)}
+                    className={`
+                      border border-transparent
+                      transition-all duration-200
+                      ${
+                        isActive
+                          ? "border-[#3267d5] bg-[#3267d5]/5 text-[#3267d5] font-semibold"
+                          : "border-transparent"
+                      }
+                    `}
+                    render={<Link href={item.url} />}
                   >
                     <item.icon />
                     <span>{item.title}</span>
