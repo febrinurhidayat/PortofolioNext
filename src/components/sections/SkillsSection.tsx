@@ -126,7 +126,7 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
                 onClick={() => setActiveTab(tab.id)}
                 className={`cursor-pointer rounded-xl px-5 py-2.5 text-[14px] font-semibold transition-all duration-200 ${
                   isActive
-                    ? "border border-border-strong bg-card text-heading shadow-xs"
+                    ? "border border-blue bg-surface-soft text-heading shadow-xs"
                     : "border border-transparent bg-transparent text-muted hover:text-heading"
                 }`}
               >
