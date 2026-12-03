@@ -66,9 +66,21 @@ export default function AdminSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              className="cursor-default hover:bg-transparent"
+              className="cursor-default hover:bg-transparent group-data-[collapsible=icon]:justify-center"
             >
-              <div className="grid flex-1 text-left text-sm leading-tight">
+              <svg
+                viewBox="0 0 24 24"
+                aria-label="Next.js logo"
+                role="img"
+                className="size-6 shrink-0 text-foreground"
+                fill="none"
+              >
+                <path
+                  d="M4 4v16h3V9.2L17.6 20H20L7.2 4H4Zm13 0v9.1l3 3.8V4h-3Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate font-semibold">
                   Portfolio Admin
                 </span>
