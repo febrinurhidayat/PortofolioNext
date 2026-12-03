@@ -1,21 +1,105 @@
-
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { createHash } from "node:crypto";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // Authentication
+
 export async function loginAdmin(
   _prevState: { error: string },
-  formData: FormData
+  formData: FormData,
 ): Promise<{ error: string }> {
-  const email = String(formData.get("email") ?? "").trim();
+  const email = String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase();
+
   const password = String(formData.get("password") ?? "");
 
   if (!email || !password) {
     return { error: "Email dan password wajib diisi." };
   }
 
+  // Ambil IP dari request Vercel
+  const requestHeaders = await headers();
+
+  const forwardedIp = requestHeaders
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
+
+  const ip =
+    requestHeaders.get("x-real-ip")?.trim() ||
+    forwardedIp ||
+    (process.env.NODE_ENV !== "production" ? "127.0.0.1" : "");
+
+  if (!ip) {
+    return {
+      error: "Tidak dapat memverifikasi koneksi. Silakan coba lagi.",
+    };
+  }
+
+  // Hash identifier
+  const hashIdentifier = (value: string) =>
+    createHash("sha256").update(value).digest("hex");
+
+  const identifiers = [
+    hashIdentifier(`email:${email}`),
+    hashIdentifier(`ip:${ip}`),
+  ];
+
+  const rateLimiter = createAdminClient();
+
+  // Periksa kedua limiter
+  for (const identifier of identifiers) {
+    const { data, error } = await rateLimiter.rpc("check_login_rate_limit", {
+      p_email_hash: identifier,
+    });
+
+    if (error || !data) {
+      console.error("RATE LIMIT CHECK ERROR:", error);
+
+      return {
+        error: "Layanan login sedang mengalami gangguan.",
+      };
+    }
+
+    if (data.locked_until) {
+      const remaining = Math.ceil(
+        (new Date(data.locked_until).getTime() - Date.now()) / 60000,
+      );
+
+      if (remaining > 0) {
+        return {
+          error: `Terlalu banyak percobaan login. Silakan coba lagi dalam ${remaining} menit.`,
+        };
+      }
+    }
+  }
+
+  // Catat kegagalan pada kedua limiter
+  const recordFailures = async () => {
+    const results = [];
+
+    for (const identifier of identifiers) {
+      const { data, error } = await rateLimiter.rpc("record_login_failure", {
+        p_email_hash: identifier,
+      });
+
+      if (error || !data) {
+        console.error("RECORD FAILURE ERROR:", error);
+        return null;
+      }
+
+      results.push(data);
+    }
+
+    return results;
+  };
+
+  // Login Supabase
   const supabase = await createClient();
 
   const { error: loginError } = await supabase.auth.signInWithPassword({
@@ -24,25 +108,74 @@ export async function loginAdmin(
   });
 
   if (loginError) {
-    console.error("LOGIN ERROR:", loginError.message);
-    return { error: "Email atau password tidak valid." };
+    const results = await recordFailures();
+
+    if (!results) {
+      return {
+        error: "Login gagal dan sistem keamanan mengalami gangguan.",
+      };
+    }
+
+    const locked = results.some((result) => result.locked_until);
+
+    if (locked) {
+      return {
+        error:
+          "Login diblokir selama 10 menit karena terlalu banyak percobaan gagal.",
+      };
+    }
+
+    const remaining = Math.min(
+      ...results.map((result) => 5 - result.failed_attempts),
+    );
+
+    return {
+      error: `Email atau password salah. Sisa percobaan: ${remaining} kali.`,
+    };
   }
 
-  const { data: isAdmin, error: adminError } = await supabase.rpc(
-    "is_portfolio_admin"
-  );
+  // Periksa hak akses administrator
+  const { data: isAdmin, error: adminError } =
+    await supabase.rpc("is_portfolio_admin");
 
-  console.log("ADMIN CHECK:", {
-    isAdmin,
-    adminError: adminError?.message ?? null,
-  });
-
-  if (adminError || isAdmin !== true) {
+  if (adminError || !isAdmin) {
     await supabase.auth.signOut();
+
+    const results = await recordFailures();
+
+    if (!results) {
+      return {
+        error: "Akun tidak memiliki akses administrator.",
+      };
+    }
+
+    if (results.some((result) => result.locked_until)) {
+      return {
+        error:
+          "Login diblokir selama 10 menit karena terlalu banyak percobaan gagal.",
+      };
+    }
 
     return {
       error: "Akun ini tidak memiliki akses sebagai administrator.",
     };
+  }
+
+  // Reset kedua limiter setelah login berhasil
+  for (const identifier of identifiers) {
+    const { error } = await rateLimiter.rpc("reset_login_attempts", {
+      p_email_hash: identifier,
+    });
+
+    if (error) {
+      console.error("RESET RATE LIMIT ERROR:", error);
+
+      await supabase.auth.signOut();
+
+      return {
+        error: "Terjadi gangguan pada sistem keamanan. Silakan coba lagi.",
+      };
+    }
   }
 
   redirect("/admin/dashboard");
@@ -73,9 +206,7 @@ async function verifyAdmin() {
     redirect("/admin/login");
   }
 
-  const { data: isAdmin, error } = await supabase.rpc(
-    "is_portfolio_admin"
-  );
+  const { data: isAdmin, error } = await supabase.rpc("is_portfolio_admin");
 
   if (error || isAdmin !== true) {
     redirect("/admin/login");
@@ -103,10 +234,7 @@ export async function createIntroCard(input: IntroCardInput) {
   return { success: true, message: "Intro Card berhasil ditambahkan." };
 }
 
-export async function updateIntroCard(
-  id: string,
-  input: IntroCardInput
-) {
+export async function updateIntroCard(id: string, input: IntroCardInput) {
   const supabase = await verifyAdmin();
 
   const { error } = await supabase
@@ -131,10 +259,7 @@ export async function updateIntroCard(
 export async function deleteIntroCard(id: string) {
   const supabase = await verifyAdmin();
 
-  const { error } = await supabase
-    .from("intro_cards")
-    .delete()
-    .eq("id", id);
+  const { error } = await supabase.from("intro_cards").delete().eq("id", id);
 
   if (error) {
     return { success: false, message: error.message };
@@ -155,6 +280,8 @@ export type ProjectInput = {
   images: string[];
   tags: string[];
 };
+
+const PROJECT_BUCKET = "projects";
 
 function validateProjectInput(input: ProjectInput) {
   if (!input.id.trim()) {
@@ -177,15 +304,36 @@ function validateProjectInput(input: ProjectInput) {
 }
 
 function normalizeProjectImages(images: string[]) {
-  return [...new Set(
-    images.map((image) => image.trim()).filter(Boolean)
-  )];
+  return [...new Set(images.map((image) => image.trim()).filter(Boolean))];
 }
 
 function normalizeProjectTags(tags: string[]) {
-  return [...new Set(
-    tags.map((tag) => tag.trim()).filter(Boolean)
-  )];
+  return [...new Set(tags.map((tag) => tag.trim()).filter(Boolean))];
+}
+
+function getStoragePathsFromUrls(urls: string[], bucket: string) {
+  return [
+    ...new Set(
+      urls
+        .map((url) => extractStoragePathFromUrl(url, bucket))
+        .filter((path): path is string => Boolean(path)),
+    ),
+  ];
+}
+
+async function removeStorageFiles(bucket: string, paths: string[]) {
+  if (paths.length === 0) {
+    return { deleted: [] as string[], error: null as string | null };
+  }
+
+  const admin = createAdminClient();
+
+  const { data, error } = await admin.storage.from(bucket).remove(paths);
+
+  return {
+    deleted: data?.map((file) => file.name) ?? [],
+    error: error?.message ?? null,
+  };
 }
 
 // Tambah project
@@ -200,17 +348,15 @@ export async function createProject(input: ProjectInput) {
 
   const projectId = input.id.trim();
 
-  const { error: projectError } = await supabase
-    .from("projects")
-    .insert({
-      id: projectId,
-      title: input.title.trim(),
-      description: input.description.trim(),
-      code_url: input.code_url.trim() || null,
-      demo_url: input.demo_url.trim() || null,
-      is_published: input.is_published,
-      sort_order: input.sort_order,
-    });
+  const { error: projectError } = await supabase.from("projects").insert({
+    id: projectId,
+    title: input.title.trim(),
+    description: input.description.trim(),
+    code_url: input.code_url.trim() || null,
+    demo_url: input.demo_url.trim() || null,
+    is_published: input.is_published,
+    sort_order: input.sort_order,
+  });
 
   if (projectError) {
     return { success: false, message: projectError.message };
@@ -225,7 +371,7 @@ export async function createProject(input: ProjectInput) {
         project_id: projectId,
         image_url: image,
         sort_order: index,
-      }))
+      })),
     );
 
     if (error) {
@@ -240,7 +386,7 @@ export async function createProject(input: ProjectInput) {
       tags.map((tag) => ({
         project_id: projectId,
         tag,
-      }))
+      })),
     );
 
     if (error) {
@@ -257,10 +403,7 @@ export async function createProject(input: ProjectInput) {
 }
 
 // Edit project
-export async function updateProject(
-  projectId: string,
-  input: ProjectInput
-) {
+export async function updateProject(projectId: string, input: ProjectInput) {
   const supabase = await verifyAdmin();
 
   const validationError = validateProjectInput(input);
@@ -273,6 +416,19 @@ export async function updateProject(
     return {
       success: false,
       message: "ID project tidak valid.",
+    };
+  }
+
+  // Ambil gambar lama sebelum dihapus dari DB
+  const { data: oldImageRows, error: oldImagesError } = await supabase
+    .from("project_images")
+    .select("image_url")
+    .eq("project_id", projectId);
+
+  if (oldImagesError) {
+    return {
+      success: false,
+      message: `Gagal mengambil gambar lama: ${oldImagesError.message}`,
     };
   }
 
@@ -311,7 +467,7 @@ export async function updateProject(
         project_id: projectId,
         image_url: image,
         sort_order: index,
-      }))
+      })),
     );
 
     if (error) {
@@ -336,12 +492,32 @@ export async function updateProject(
       tags.map((tag) => ({
         project_id: projectId,
         tag,
-      }))
+      })),
     );
 
     if (error) {
       return { success: false, message: error.message };
     }
+  }
+
+  // Hapus file gambar yang sudah tidak dipakai (hanya setelah DB berhasil)
+  const keptUrls = new Set(images);
+  const removedUrls = (oldImageRows ?? [])
+    .map((row) => row.image_url)
+    .filter((url) => !keptUrls.has(url));
+
+  const removedPaths = getStoragePathsFromUrls(removedUrls, PROJECT_BUCKET);
+  const storageResult = await removeStorageFiles(PROJECT_BUCKET, removedPaths);
+
+  if (
+    storageResult.error ||
+    storageResult.deleted.length < removedPaths.length
+  ) {
+    console.error("GAGAL MENGHAPUS GAMBAR PROJECT DARI STORAGE:", {
+      paths: removedPaths,
+      deleted: storageResult.deleted,
+      error: storageResult.error,
+    });
   }
 
   return {
@@ -361,6 +537,19 @@ export async function deleteProject(projectId: string) {
     };
   }
 
+  // Ambil gambar sebelum row project terhapus
+  const { data: imageRows, error: imagesError } = await supabase
+    .from("project_images")
+    .select("image_url")
+    .eq("project_id", projectId);
+
+  if (imagesError) {
+    return {
+      success: false,
+      message: `Gagal mengambil gambar project: ${imagesError.message}`,
+    };
+  }
+
   const { error } = await supabase
     .from("projects")
     .delete()
@@ -368,6 +557,29 @@ export async function deleteProject(projectId: string) {
 
   if (error) {
     return { success: false, message: error.message };
+  }
+
+  const storagePaths = getStoragePathsFromUrls(
+    (imageRows ?? []).map((row) => row.image_url),
+    PROJECT_BUCKET,
+  );
+  const storageResult = await removeStorageFiles(PROJECT_BUCKET, storagePaths);
+
+  if (
+    storageResult.error ||
+    storageResult.deleted.length < storagePaths.length
+  ) {
+    console.error("GAGAL MENGHAPUS GAMBAR PROJECT DARI STORAGE:", {
+      paths: storagePaths,
+      deleted: storageResult.deleted,
+      error: storageResult.error,
+    });
+
+    return {
+      success: true,
+      message:
+        "Project berhasil dihapus, tetapi beberapa gambar gagal dihapus dari Storage.",
+    };
   }
 
   return {
@@ -484,10 +696,7 @@ export async function deleteSkill(id: string) {
     return { success: false, message: "ID skill tidak valid." };
   }
 
-  const { error } = await supabase
-    .from("skills")
-    .delete()
-    .eq("id", id);
+  const { error } = await supabase.from("skills").delete().eq("id", id);
 
   if (error) {
     return { success: false, message: error.message };
@@ -499,13 +708,23 @@ export async function deleteSkill(id: string) {
   };
 }
 
-
 // Helper untuk mengekstrak path file dari Public URL Supabase Storage
-function extractStoragePathFromUrl(fileUrl: string, bucket = "certificates") {
-  const marker = `/storage/v1/object/public/${bucket}/`;
-  const index = fileUrl.indexOf(marker);
-  if (index === -1) return null;
-  return decodeURIComponent(fileUrl.slice(index + marker.length));
+function extractStoragePathFromUrl(
+  fileUrl: string,
+  bucket = "certificates",
+): string | null {
+  try {
+    const url = new URL(fileUrl);
+    const marker = `/storage/v1/object/public/${bucket}/`;
+
+    const index = url.pathname.indexOf(marker);
+
+    if (index === -1) return null;
+
+    return decodeURIComponent(url.pathname.slice(index + marker.length));
+  } catch {
+    return null;
+  }
 }
 
 // CRUD CERTIFICATES
@@ -612,7 +831,7 @@ export async function createCertificate(input: CertificateInput) {
         skills.map((skill) => ({
           certificate_id: certificateId,
           skill,
-        }))
+        })),
       );
 
     if (skillsError) {
@@ -630,7 +849,7 @@ export async function createCertificate(input: CertificateInput) {
           file_url: item.file_url,
           file_type: "image",
           sort_order: idx,
-        }))
+        })),
       );
 
     if (mediaError) {
@@ -646,7 +865,7 @@ export async function createCertificate(input: CertificateInput) {
 // Edit sertifikat
 export async function updateCertificate(
   certificateId: string,
-  input: CertificateInput
+  input: CertificateInput,
 ) {
   const supabase = await verifyAdmin();
 
@@ -662,16 +881,28 @@ export async function updateCertificate(
   const media = normalizeCertificateMedia(input.media ?? []);
 
   // Ambil media lama dari DB untuk mendeteksi file mana yang dihapus user
-  const { data: oldMediaRows } = await supabase
+  const { data: oldMediaRows, error: oldMediaError } = await supabase
     .from("certificate_media")
     .select("file_url")
     .eq("certificate_id", certificateId);
 
-  const keptUrls = new Set(media.map((m) => m.file_url));
-  const removedStoragePaths = (oldMediaRows ?? [])
-    .filter((row) => !keptUrls.has(row.file_url))
-    .map((row) => extractStoragePathFromUrl(row.file_url))
-    .filter((path): path is string => Boolean(path));
+  if (oldMediaError) {
+    return {
+      success: false,
+      message: `Gagal mengambil gambar lama: ${oldMediaError.message}`,
+    };
+  }
+
+  // Tentukan file yang dihapus user: ada di DB, tapi tidak ada di daftar yang dipertahankan
+  const keptUrls = new Set(media.map((item) => item.file_url));
+  const removedStoragePaths = [
+    ...new Set(
+      (oldMediaRows ?? [])
+        .filter((row) => !keptUrls.has(row.file_url))
+        .map((row) => extractStoragePathFromUrl(row.file_url))
+        .filter((path): path is string => Boolean(path)),
+    ),
+  ];
 
   // Perbarui informasi sertifikat
   const { error: certificateError } = await supabase
@@ -682,7 +913,7 @@ export async function updateCertificate(
       issue_date: input.issue_date,
       valid_until: input.valid_until || null,
       credential_id: input.credential_id.trim() || null,
-      image_url: media[0]?.file_url || null, // Sinkronkan thumbnail utama
+      image_url: media[0]?.file_url || null,
       credential_url: input.credential_url.trim() || null,
       is_published: input.is_published,
       sort_order: input.sort_order,
@@ -712,7 +943,7 @@ export async function updateCertificate(
         skills.map((skill) => ({
           certificate_id: certificateId,
           skill,
-        }))
+        })),
       );
 
     if (insertSkillsError) {
@@ -720,7 +951,7 @@ export async function updateCertificate(
     }
   }
 
-  // Sinkronkan ulang media (hapus lama di DB, insert daftar final yang rapi)
+  // Sinkronkan ulang media
   const { error: deleteMediaError } = await supabase
     .from("certificate_media")
     .delete()
@@ -739,7 +970,7 @@ export async function updateCertificate(
           file_url: item.file_url,
           file_type: "image",
           sort_order: idx,
-        }))
+        })),
       );
 
     if (mediaError) {
@@ -747,13 +978,37 @@ export async function updateCertificate(
     }
   }
 
-  // Bersihkan file yang dihapus dari Supabase Storage
+  // Hapus file lama dari Supabase Storage (hanya setelah DB berhasil diperbarui)
   if (removedStoragePaths.length > 0) {
-    await supabase.storage.from("certificates").remove(removedStoragePaths);
+    const { data: removedFiles, error: storageError } = await supabase.storage
+      .from("certificates")
+      .remove(removedStoragePaths);
+
+    const deletedCount = removedFiles?.length ?? 0;
+
+    if (storageError || deletedCount < removedStoragePaths.length) {
+      console.error("GAGAL MENGHAPUS GAMBAR STORAGE:", {
+        paths: removedStoragePaths,
+        deleted: removedFiles?.map((file) => file.name) ?? [],
+        error: storageError?.message ?? null,
+      });
+
+      refreshCertificatePages();
+
+      return {
+        success: true,
+        message:
+          "Sertifikat berhasil diperbarui, tetapi beberapa gambar lama gagal dihapus dari Storage. Periksa izin Storage.",
+      };
+    }
   }
 
   refreshCertificatePages();
-  return { success: true, message: "Sertifikat berhasil diperbarui." };
+
+  return {
+    success: true,
+    message: "Sertifikat berhasil diperbarui.",
+  };
 }
 
 // Hapus sertifikat
@@ -765,11 +1020,19 @@ export async function deleteCertificate(certificateId: string) {
   }
 
   // Ambil daftar file sebelum row terhapus cascade
-  const { data: mediaRows } = await supabase
+  const { data: mediaRows, error: mediaError } = await supabase
     .from("certificate_media")
     .select("file_url")
     .eq("certificate_id", certificateId);
 
+  if (mediaError) {
+    return {
+      success: false,
+      message: `Gagal mengambil gambar sertifikat: ${mediaError.message}`,
+    };
+  }
+
+  // Hapus data sertifikat dari database
   const { error } = await supabase
     .from("certificates")
     .delete()
@@ -779,15 +1042,40 @@ export async function deleteCertificate(certificateId: string) {
     return { success: false, message: error.message };
   }
 
-  // Hapus semua file gambar terkait dari Supabase Storage
-  const storagePaths = (mediaRows ?? [])
-    .map((row) => extractStoragePathFromUrl(row.file_url))
-    .filter((path): path is string => Boolean(path));
+  const storagePaths = [
+    ...new Set(
+      (mediaRows ?? [])
+        .map((row) => extractStoragePathFromUrl(row.file_url))
+        .filter((path): path is string => Boolean(path)),
+    ),
+  ];
 
   if (storagePaths.length > 0) {
-    await supabase.storage.from("certificates").remove(storagePaths);
+    const { data: removedFiles, error: storageError } = await supabase.storage
+      .from("certificates")
+      .remove(storagePaths);
+
+    const deletedCount = removedFiles?.length ?? 0;
+
+    if (storageError || deletedCount < storagePaths.length) {
+      console.error("Gagal menghapus gambar sertifikat dari Storage:", {
+        paths: storagePaths,
+        deleted: removedFiles?.map((file) => file.name) ?? [],
+        error: storageError?.message ?? null,
+      });
+
+      return {
+        success: true,
+        message:
+          "Sertifikat berhasil dihapus, tetapi beberapa gambar gagal dihapus dari Storage.",
+      };
+    }
   }
 
   refreshCertificatePages();
-  return { success: true, message: "Sertifikat berhasil dihapus." };
+
+  return {
+    success: true,
+    message: "Sertifikat berhasil dihapus.",
+  };
 }

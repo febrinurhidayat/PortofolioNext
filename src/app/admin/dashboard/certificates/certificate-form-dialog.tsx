@@ -38,7 +38,7 @@ import {
 type CertificateMedia = {
   id: string;
   file_url: string;
-  file_type: "image" | "pdf";
+  file_type: "image";
   sort_order: number;
 };
 
@@ -67,7 +67,7 @@ type Props = {
   availableSkills: SkillOption[];
 };
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
@@ -198,7 +198,7 @@ export function CertificateFormDialog({
       }
 
       if (file.size > MAX_FILE_SIZE) {
-        toast.error(`${file.name}: ukuran maksimal 5 MB.`);
+        toast.error(`${file.name}: ukuran maksimal 50 MB.`);
         return false;
       }
 
