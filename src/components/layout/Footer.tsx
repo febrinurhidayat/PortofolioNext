@@ -2,32 +2,8 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, ArrowUp } from "lucide-react";
-import { SiGithub, SiInstagram, SiGmail } from "react-icons/si";
 import { navigation } from "@/data/portfolio";
-import { FaLinkedinIn } from "react-icons/fa";
-
-const socialLinks = [
-  {
-    label: "GitHub",
-    href: "https://github.com/febrinurhidayat",
-    icon: SiGithub,
-  },
-  {
-    label: "Instagram",
-    href: "https://instagram.com/_febrinh",
-    icon: SiInstagram,
-  },
-  {
-    label: "LinkedIn",
-    href: "https://linkedin.com/in/febrinurhidayat",
-    icon: FaLinkedinIn,
-  },
-  {
-    label: "Email",
-    href: "mailto:febrinurhidayat35364@gmail.com",
-    icon: SiGmail,
-  },
-];
+import { socialLinks } from "@/data/portfolio";
 
 export function Footer() {
   const shouldReduceMotion = useReducedMotion();

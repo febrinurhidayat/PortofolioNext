@@ -157,7 +157,7 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
               return (
                 <div
                   key={skill.id}
-                  className="group flex items-center gap-4 rounded-xl border border-border bg-card px-6 py-5 transition-all duration-250 hover:-translate-y-0.5 hover:border-blue hover:shadow-[4px_4px_0_0_var(--blue)]"
+                  className="group flex items-center gap-4 rounded-xl border border-border bg-card px-6 py-5 transition-all duration-250 hover:-translate-y-0.5 hover:border-blue hover:shadow-[4px_4px_0_0_var(--blue)] active:-translate-y-0.5 active:border-blue active:shadow-[4px_4px_0_0_var(--blue)]"
                 >
                   <span
                     style={{ color: skill.color }}
