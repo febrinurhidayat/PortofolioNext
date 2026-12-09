@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Moon, Sun } from "lucide-react";
@@ -12,10 +13,14 @@ export function ThemeToggle() {
       type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-pressed={isDark}
       className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[10px] border border-border-strong bg-surface text-heading transition-colors duration-200 hover:border-blue hover:text-blue"
     >
-      <Moon className="block dark:hidden" size={18} strokeWidth={2} aria-hidden="true" />
-      <Sun className="hidden dark:block" size={18} strokeWidth={2} aria-hidden="true" />
+      {isDark ? (
+        <Sun size={18} strokeWidth={2} aria-hidden="true" />
+      ) : (
+        <Moon size={18} strokeWidth={2} aria-hidden="true" />
+      )}
     </button>
   );
 }

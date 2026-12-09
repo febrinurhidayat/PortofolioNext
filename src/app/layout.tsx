@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import SmoothScroll from "@/components/animations/smooth-scroll";
 import "lenis/dist/lenis.css";
@@ -21,6 +22,29 @@ export const metadata: Metadata = {
     "Personal portfolio of Febri Nur Hidayat - Software Development and Data Analytics.",
 };
 
+const themeInitScript = `
+  (function () {
+    try {
+      var saved = localStorage.getItem("theme");
+      var theme;
+
+      if (saved === "dark" || saved === "light") {
+        theme = saved;
+      } else {
+        theme = window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      }
+
+      var root = document.documentElement;
+      root.dataset.theme = theme;
+      root.classList.toggle("dark", theme === "dark");
+    } catch (error) {
+      document.documentElement.dataset.theme = "light";
+    }
+  })();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -28,6 +52,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" suppressHydrationWarning>
+      <Script
+        id="theme-initialization"
+        strategy="beforeInteractive"
+        dangerouslySetInnerHTML={{
+          __html: themeInitScript,
+        }}
+      />
+
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

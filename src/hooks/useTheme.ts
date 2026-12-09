@@ -5,23 +5,6 @@ import { useCallback, useSyncExternalStore } from "react";
 
 export type Theme = "light" | "dark";
 
-// function getInitialTheme(): Theme {
-//   try {
-//     const saved = localStorage.getItem("theme");
-
-//     if (saved === "light" || saved === "dark") {
-//       return saved;
-//     }
-//   } catch {
-//     // localStorage tidak tersedia
-//     console.warn("localStorage tidak tersedia.");
-//   }
-
-//   return window.matchMedia("(prefers-color-scheme: dark)").matches
-//     ? "dark"
-//     : "light";
-// }
-
 function subscribeTheme(onChange: () => void) {
   const observer = new MutationObserver(onChange);
 
@@ -48,6 +31,8 @@ export function useTheme() {
   const setTheme = useCallback((next: Theme) => {
     const root = document.documentElement;
 
+    if (root.dataset.theme === next) return;
+
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       root.classList.add("theme-switching");
 
@@ -57,12 +42,12 @@ export function useTheme() {
     }
 
     root.dataset.theme = next;
+    root.classList.toggle("dark", next === "dark");
 
     try {
       localStorage.setItem("theme", next);
     } catch {
-      // Tema tetap berlaku untuk sesi ini
-      console.warn("Tema tetap berlaku untuk sesi ini.");
+      console.warn("Tema tidak dapat disimpan ke localStorage.");
     }
   }, []);
 
