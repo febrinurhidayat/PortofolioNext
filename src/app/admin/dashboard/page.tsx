@@ -1,5 +1,4 @@
 import {
-  LayoutDashboard,
   FolderKanban,
   Code2,
   Award,

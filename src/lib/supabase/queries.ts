@@ -79,13 +79,6 @@ export async function getSkills() {
     };
   }
 
-  const mappedSkills = (data ?? []).map((skill) => ({
-    id: skill.id,
-    name: skill.name,
-    iconKey: skill.icon_key,
-    color: skill.color,
-  }));
-
   return {
     tech: (data ?? [])
       .filter((skill) => skill.category === "tech")

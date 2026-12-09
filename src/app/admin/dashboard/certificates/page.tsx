@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { FaAward, FaEye, FaEyeSlash } from "react-icons/fa";
+import Image from "next/image";
 
 type CertificateMedia = {
   id: string;
@@ -185,7 +186,7 @@ export default async function CertificatesPage() {
                       <div className="flex flex-col gap-4 sm:flex-row">
                         <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted sm:w-52">
                           {primaryImage ? (
-                            <img
+                            <Image
                               src={primaryImage}
                               alt={certificate.title}
                               className="h-full w-full object-contain"

@@ -14,14 +14,16 @@ import {
   Lock,
   AlertCircle,
   ArrowRight,
+  ArrowLeft,
 } from "lucide-react";
+import Link from "next/link";
 
 const initialState = { error: "" };
 
 export default function LoginForm() {
   const [state, formAction, isPending] = useActionState(
     loginAdmin,
-    initialState
+    initialState,
   );
 
   const [email, setEmail] = useState("");
@@ -30,7 +32,6 @@ export default function LoginForm() {
 
   return (
     <Card className="w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.08)] backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B1224]/90 dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]">
-
       <CardContent className="p-6 sm:p-8">
         <form action={formAction} className="space-y-5">
           {/* Email Field */}
@@ -115,7 +116,7 @@ export default function LoginForm() {
             </div>
           )}
 
-          {/* Submit Button - Primary Blue Navy */}
+          {/* Submit Button */}
           <Button
             type="submit"
             disabled={isPending}
@@ -133,6 +134,15 @@ export default function LoginForm() {
               </>
             )}
           </Button>
+          <div className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 font-medium text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400"
+            >
+              <ArrowLeft className="size-4" />
+              Kembali ke Halaman Utama
+            </Link>
+          </div>
         </form>
       </CardContent>
     </Card>

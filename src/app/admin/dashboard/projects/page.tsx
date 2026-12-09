@@ -2,8 +2,6 @@ import { LuFolderKanban } from "react-icons/lu";
 import {
   FolderKanban,
   Globe,
-  Eye,
-  EyeOff,
   Image as ImageIcon,
   Tags,
 } from "lucide-react";

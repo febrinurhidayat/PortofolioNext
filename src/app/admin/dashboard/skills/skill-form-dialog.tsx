@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Edit, Loader2, Pencil, Plus } from "lucide-react";
+import { Edit, Loader2, Plus } from "lucide-react";
 
 import { createSkill, updateSkill, type SkillInput } from "@/app/admin/actions";
 

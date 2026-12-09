@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   Plus,
-  Pencil,
   X,
   Upload,
   Image as ImageIcon,

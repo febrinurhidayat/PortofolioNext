@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { navigation } from "@/data/portfolio";
@@ -12,7 +14,7 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState("home");
   const shouldReduceMotion = useReducedMotion();
-
+  const router = useRouter();
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useEffect(() => {
@@ -25,7 +27,10 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
-    const sections = [...navigation.map((item) => item.href.slice(1)), "contact"]
+    const sections = [
+      ...navigation.map((item) => item.href.slice(1)),
+      "contact",
+    ]
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
 
@@ -70,21 +75,21 @@ export function Navbar() {
       <header
         className={`fixed top-0 left-0 z-[100] w-full px-[var(--page-gutter)] transition-all duration-300 ease-out ${
           scrolled || menuOpen ? "bg-header-bg backdrop-blur-[18px]" : ""
-        } ${
-          scrolled
-            ? "py-3.5 shadow-header"
-            : "py-4 min-[901px]:py-[22px]"
-        }`}
+        } ${scrolled ? "py-3.5 shadow-header" : "py-4 min-[901px]:py-[22px]"}`}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between">
-          <a
+          <Link
             href="/"
             className="text-[17px] font-extrabold tracking-[-0.8px] text-heading"
-            onClick={closeMenu}
+            onClick={(event) => {
+              event.preventDefault();
+              closeMenu();
+              router.push("/admin/login");
+            }}
             aria-label="Febri Nur Hidayat - Home"
           >
             FEBRI<span className="text-blue">.</span>
-          </a>
+          </Link>
 
           <nav
             id="primary-navigation"
@@ -138,7 +143,10 @@ export function Navbar() {
               aria-controls="primary-navigation"
               className="-mr-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[10px] border-0 bg-transparent text-heading min-[901px]:hidden"
             >
-              <span className="relative block h-3.5 w-[22px]" aria-hidden="true">
+              <span
+                className="relative block h-3.5 w-[22px]"
+                aria-hidden="true"
+              >
                 <span
                   className={`absolute left-0 h-[2px] w-full rounded-[2px] bg-current transition-all duration-250 ${
                     menuOpen ? "top-[6px] rotate-45" : "top-0"

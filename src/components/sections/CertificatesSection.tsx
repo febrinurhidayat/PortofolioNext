@@ -9,8 +9,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ImageIcon,
-  ExternalLink,
 } from "lucide-react";
+import Image from "next/image";
 
 type CertificateMedia = {
   id: string;
@@ -94,17 +94,31 @@ function CertificateCard({
   }
 
   useEffect(() => {
-    if (!isModalOpen) return;
+    if (!isModalOpen || totalSlides <= 0) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsModalOpen(false);
-      if (event.key === "ArrowLeft") previousSlide();
-      if (event.key === "ArrowRight") nextSlide();
+      if (event.key === "Escape") {
+        setIsModalOpen(false);
+      }
+
+      if (event.key === "ArrowLeft") {
+        setCurrentSlide((current) =>
+          current === 0 ? totalSlides - 1 : current - 1,
+        );
+      }
+
+      if (event.key === "ArrowRight") {
+        setCurrentSlide((current) =>
+          current === totalSlides - 1 ? 0 : current + 1,
+        );
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
 
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isModalOpen, totalSlides]);
 
   return (
@@ -134,9 +148,13 @@ function CertificateCard({
               aria-label={`View larger image: ${cert.title}`}
               className="h-full w-full cursor-zoom-in"
             >
-              <img
+              <Image
                 key={activeSlide.id}
                 src={activeSlide.url}
+                width={1200}
+                height={800}
+                loading="lazy"
+                decoding="async"
                 alt={`${cert.title} - ${currentSlide + 1}`}
                 className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
@@ -285,9 +303,15 @@ function CertificateCard({
             </div>
 
             <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl bg-black/40">
-              <img
+              <Image
+                key={activeSlide.id}
                 src={activeSlide.url}
                 alt={cert.title}
+                width={1200}
+                height={800}
+                loading="lazy"
+                decoding="async"
+                sizes="(max-width: 768px) 100vw, 80vw"
                 className="max-h-[80vh] max-w-full rounded-lg object-contain"
               />
 
