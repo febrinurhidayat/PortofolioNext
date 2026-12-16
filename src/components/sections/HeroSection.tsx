@@ -19,7 +19,11 @@ export function HeroSection() {
       intro
         .from(".hero-eyebrow", { opacity: 0, y: 20, duration: 0.8 })
         .from(".hero-title", { opacity: 0, y: 45, duration: 1 }, "-=0.45")
-        .from(".hero-description", { opacity: 0, y: 25, duration: 0.8 }, "-=0.55")
+        .from(
+          ".hero-description",
+          { opacity: 0, y: 25, duration: 0.8 },
+          "-=0.55",
+        )
         .from(".hero-actions", { opacity: 0, y: 20, duration: 0.7 }, "-=0.45")
         .from(".hero-note", { opacity: 0, y: 15, duration: 0.7 }, "-=0.4")
         .from(
@@ -89,7 +93,7 @@ export function HeroSection() {
         <div className="relative z-[3] min-w-0 text-center min-[901px]:text-left">
           <div className="hero-eyebrow mb-[22px] inline-flex items-center justify-center gap-2.5 text-[11px] font-extrabold tracking-[2px] text-blue uppercase sm:mb-7 min-[901px]:justify-start">
             <span className="h-[2px] w-[30px] shrink-0 bg-blue" />
-            PERSONAL PORTFOLIO
+            PORTOFOLIO PRIBADI
           </div>
 
           <h1 className="hero-title mx-auto max-w-[720px] text-[40px] leading-[1.08] font-extrabold tracking-[-0.05em] text-heading min-[381px]:text-[clamp(44px,10vw,72px)] min-[901px]:mx-0 min-[901px]:text-[clamp(46px,6vw,68px)] min-[901px]:tracking-[-0.055em] min-[1101px]:text-[clamp(48px,6.3vw,88px)]">
@@ -101,19 +105,22 @@ export function HeroSection() {
           </h1>
 
           <p className="hero-description mx-auto mt-[22px] max-w-[510px] text-[14px] leading-[1.8] text-muted sm:mt-[27px] sm:text-[15px] sm:leading-[1.9] min-[901px]:mx-0 min-[901px]:text-[16px]">
-            Informatics graduate with an interest in software development and
-            data analytics. I enjoy building digital solutions, exploring new
-            technologies, and turning ideas into meaningful products.
+            Lulusan Informatika yang berfokus pada Web Development. Tertarik
+            membangun aplikasi web yang fungsional, modern, dan responsif serta
+            terus mengembangkan kemampuan melalui eksplorasi teknologi baru.
           </p>
 
           <div className="hero-actions mx-auto mt-9 flex max-w-[380px] flex-col items-stretch justify-center gap-[15px] sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center min-[901px]:mx-0 min-[901px]:justify-start">
             <motion.a
               href="#projects"
-              whileHover={shouldReduceMotion ? undefined : { y: -4, scale: 1.02 }}
+              whileHover={
+                shouldReduceMotion ? undefined : { y: -4, scale: 1.02 }
+              }
               whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
               className="inline-flex min-h-[52px] w-full items-center justify-center gap-3 rounded-lg bg-btn-bg px-[23px] text-[13px] font-bold text-btn-fg transition-all duration-250 hover:bg-btn-hover-bg hover:text-btn-hover-fg hover:shadow-btn sm:w-auto"
             >
-              Explore My Work <ArrowUpRight size={17} strokeWidth={2.2} aria-hidden="true" />
+              Karya Saya{" "}
+              <ArrowUpRight size={17} strokeWidth={2.2} aria-hidden="true" />
             </motion.a>
 
             <motion.a
@@ -122,13 +129,13 @@ export function HeroSection() {
               whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
               className="inline-flex min-h-[52px] w-full items-center justify-center gap-3 rounded-lg border border-border-strong bg-surface px-[23px] text-[13px] font-bold text-heading transition-all duration-250 hover:border-blue hover:text-blue sm:w-auto"
             >
-              Get in Touch
+              Hubungi Saya{" "}
             </motion.a>
           </div>
 
           <div className="hero-note mt-8 flex items-center justify-center gap-2.5 text-[12px] text-muted sm:mt-10 min-[901px]:justify-start">
             <span className="h-2 w-2 shrink-0 animate-status-blink rounded-full bg-[#16a36a] shadow-[0_0_0_4px_rgba(22,163,106,0.12)]" />
-            Open to opportunities and collaboration
+            Terbuka untuk peluang kerja dan kolaborasi.
           </div>
         </div>
 
@@ -159,7 +166,11 @@ export function HeroSection() {
           <div className="floating-badge two absolute bottom-2 left-2 z-[3] min-[901px]:bottom-[65px] min-[901px]:left-0 min-[1101px]:-left-[15px]">
             <motion.div
               animate={shouldReduceMotion ? undefined : { y: [0, 8, 0] }}
-              transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+              transition={{
+                duration: 3.5,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
               className="flex items-center gap-[9px] rounded-xl border border-border bg-card px-[13px] py-2.5 text-[10px] font-bold whitespace-nowrap text-heading shadow-float sm:px-[17px] sm:py-[13px] sm:text-[11px]"
             >
               <span
@@ -180,7 +191,7 @@ export function HeroSection() {
         className="absolute bottom-[30px] left-1/2 z-[3] hidden -translate-x-1/2 items-center gap-3 text-[10px] font-bold tracking-[2px] whitespace-nowrap text-subtle min-[901px]:flex"
         aria-hidden="true"
       >
-        <span>SCROLL TO EXPLORE</span>
+        <span>GULIR UNTUK MENJELAJAHI</span>
         <span className="relative h-px w-10 overflow-hidden bg-border-strong after:absolute after:top-0 after:-left-full after:h-full after:w-full after:animate-scroll-line after:bg-blue after:content-['']" />
       </div>
     </section>

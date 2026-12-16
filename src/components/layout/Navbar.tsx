@@ -127,7 +127,7 @@ export function Navbar() {
               whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
               className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-btn-bg px-5 py-[15px] text-center text-[13px] font-semibold whitespace-nowrap text-btn-fg transition-colors duration-200 hover:bg-btn-hover-bg hover:text-btn-hover-fg min-[901px]:mt-0 min-[901px]:py-3"
             >
-              Let&apos;s Talk{" "}
+              Kontak{" "}
               <ArrowUpRight size={15} strokeWidth={2.2} aria-hidden="true" />
             </motion.a>
           </nav>

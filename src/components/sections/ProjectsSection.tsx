@@ -91,16 +91,17 @@ export function ProjectsSection({ projects }: ProjectsSectionProps) {
           <div>
             <div className="inline-flex items-center gap-2.5 text-[11px] font-extrabold tracking-[2px] text-blue uppercase">
               <span className="h-[2px] w-[30px] shrink-0 bg-blue" />
-              SELECTED WORK
+              KARYA SAYA
             </div>
 
             <h2 className="mt-5 max-w-[650px] text-[clamp(30px,4vw,50px)] leading-[1.2] font-extrabold tracking-[-0.03em] text-heading sm:tracking-[-0.04em]">
-              Projects that turn ideas into reality.
+              Beberapa proyek yang telah saya kerjakan.
             </h2>
 
             <p className="mt-5 max-w-[620px] text-[14px] leading-[1.8] text-muted sm:text-[15px] sm:leading-[1.9]">
-              Explore my software development, application, and technology
-              projects.
+              Kumpulan proyek pengembangan web, aplikasi, dan eksplorasi
+              teknologi yang saya buat selama belajar maupun pengalaman
+              profesional.
             </p>
           </div>
 
@@ -111,7 +112,7 @@ export function ProjectsSection({ projects }: ProjectsSectionProps) {
             className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-[13px] font-bold text-heading transition-colors duration-200 hover:border-blue hover:text-blue min-[901px]:self-auto"
           >
             <GithubIcon width={16} height={16} aria-hidden="true" />
-            <span>View GitHub</span>
+            <span>Lihat GitHub</span>
             <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
         </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef } from "react";
@@ -51,7 +50,10 @@ export function AboutSection({ introCards }: AboutSectionProps) {
         },
       });
     },
-    { scope: sectionRef, dependencies: [shouldReduceMotion, introCards.length] },
+    {
+      scope: sectionRef,
+      dependencies: [shouldReduceMotion, introCards.length],
+    },
   );
 
   return (
@@ -64,18 +66,19 @@ export function AboutSection({ introCards }: AboutSectionProps) {
         <div className="intro-heading">
           <div className="inline-flex items-center gap-2.5 text-[11px] font-extrabold tracking-[2px] text-blue uppercase">
             <span className="h-[2px] w-[30px] shrink-0 bg-blue" />
-            ABOUT ME
+            TENTANG SAYA
           </div>
 
           <h2 className="mt-5 max-w-[650px] text-[clamp(30px,4vw,50px)] leading-[1.2] font-extrabold tracking-[-0.03em] text-heading sm:tracking-[-0.04em]">
-            Technology meets creativity and problem solving.
+            Mengubah ide menjadi solusi digital yang bermanfaat.
           </h2>
 
           <p className="mt-5 max-w-[620px] text-[14px] leading-[1.8] text-muted sm:text-[15px] sm:leading-[1.9]">
-            I am interested in developing useful applications and understanding
-            how data can support better decisions. Through academic projects and
-            hands-on experiences, I continue to build my technical knowledge and
-            practical skills.
+            Saya adalah lulusan Informatika yang memiliki ketertarikan pada
+            pengembangan web. Saya senang membangun aplikasi yang fungsional,
+            responsif, dan mudah digunakan. Melalui berbagai proyek dan
+            pengalaman langsung, saya terus mengembangkan kemampuan teknis serta
+            mengeksplorasi teknologi baru.
           </p>
         </div>
 

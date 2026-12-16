@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -101,11 +100,11 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
         {/* Header Section */}
         <div className="inline-flex items-center gap-2.5 text-[11px] font-extrabold tracking-[2px] text-blue uppercase">
           <span className="h-[2px] w-[30px] shrink-0 bg-blue" />
-          MY EXPERTISE
+          KEAHLIAN SAYA
         </div>
 
         <h2 className="mt-5 max-w-[650px] text-[clamp(30px,4vw,50px)] leading-[1.2] font-extrabold tracking-[-0.03em] text-heading sm:tracking-[-0.04em]">
-          Technologies and tools I work with.
+          Teknologi dan alat yang saya gunakan.
         </h2>
 
         {/* Tab Switcher */}
@@ -145,9 +144,7 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
               shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }
             }
             animate={{ opacity: 1, y: 0 }}
-            exit={
-              shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -8 }
-            }
+            exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
             className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
           >

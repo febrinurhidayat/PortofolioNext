@@ -3,11 +3,11 @@ import { FaLinkedinIn } from "react-icons/fa";
 
 // navbar
 export const navigation = [
-  { label: "Home", href: "#home" },
-  { label: "About", href: "#about" },
-  { label: "Projects", href: "#projects" },
-  { label: "Skills", href: "#skills" },
-  { label: "Certificates", href: "#certificates" },
+  { label: "Beranda", href: "#home" },
+  { label: "Tentang Saya", href: "#about" },
+  { label: "Proyek", href: "#projects" },
+  { label: "Keterampilan", href: "#skills" },
+  { label: "Sertifikat", href: "#certificates" },
 ];
 
 // footer

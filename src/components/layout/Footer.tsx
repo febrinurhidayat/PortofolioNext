@@ -28,12 +28,13 @@ export function Footer() {
               FEBRI<span className="text-blue">.</span>
             </a>
             <p className="mb-6 max-w-[38ch] text-[15px] leading-[1.65] text-muted">
-              Informatics graduate crafting scalable web &amp; mobile applications,
-              and turning data into meaningful solutions.
+              Lulusan Informatika yang berfokus pada pengembangan aplikasi web
+              dan mobile, serta senang menghadirkan solusi digital yang
+              bermanfaat.
             </p>
             <div className="inline-flex items-center gap-2.5 rounded-full border border-border bg-card px-3.5 py-[7px] text-[13px] font-medium text-heading">
               <span className="h-2 w-2 shrink-0 animate-status-blink rounded-full bg-[#16a36a] shadow-[0_0_0_4px_rgba(22,163,106,0.12)]" />
-              Available for freelance &amp; full-time opportunities
+              Terbuka untuk peluang kerja dan proyek freelance.
             </div>
           </div>
 
@@ -58,7 +59,7 @@ export function Footer() {
                     href="#contact"
                     className="inline-flex items-center gap-1.5 text-[14.5px] text-muted transition-colors duration-200 hover:text-blue"
                   >
-                    Contact
+                    Kontak
                   </a>
                 </li>
                 <li>
@@ -106,7 +107,7 @@ export function Footer() {
 
         <div className="flex flex-col-reverse items-start justify-between gap-4 pt-8 text-[14px] text-muted min-[521px]:flex-row min-[521px]:items-center">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span>© {new Date().getFullYear()} Febri Nur Hidayat. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} Febri Nur Hidayat.</span>
           </div>
 
           <motion.button
@@ -117,7 +118,7 @@ export function Footer() {
             whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
             className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-card px-4 py-2 text-[13.5px] font-semibold text-heading transition-colors duration-200 hover:border-blue hover:text-blue"
           >
-            Back to top <ArrowUp size={15} aria-hidden="true" />
+            Kembali ke atas <ArrowUp size={15} aria-hidden="true" />
           </motion.button>
         </div>
       </div>
