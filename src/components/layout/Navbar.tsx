@@ -84,7 +84,7 @@ export function Navbar() {
             onClick={(event) => {
               event.preventDefault();
               closeMenu();
-              router.push("/admin/login");
+              window.location.assign("/");
             }}
             aria-label="Febri Nur Hidayat - Home"
           >
