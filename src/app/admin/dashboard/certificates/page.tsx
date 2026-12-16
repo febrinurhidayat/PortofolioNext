@@ -6,12 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { CertificateFormDialog } from "./certificate-form-dialog";
 import { DeleteCertificateButton } from "./delete-certificate-button";
 
-import {
-  Award,
-  CalendarDays,
-  ExternalLink,
-  ImageIcon,
-} from "lucide-react";
+import { Award, CalendarDays, ExternalLink, ImageIcon } from "lucide-react";
 
 import { FaAward, FaEye, FaEyeSlash } from "react-icons/fa";
 import Image from "next/image";
@@ -189,6 +184,9 @@ export default async function CertificatesPage() {
                             <Image
                               src={primaryImage}
                               alt={certificate.title}
+                              width={1200}
+                              height={800}
+                              loading="lazy"
                               className="h-full w-full object-contain"
                             />
                           ) : (

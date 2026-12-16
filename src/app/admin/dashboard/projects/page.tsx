@@ -1,10 +1,5 @@
 import { LuFolderKanban } from "react-icons/lu";
-import {
-  FolderKanban,
-  Globe,
-  Image as ImageIcon,
-  Tags,
-} from "lucide-react";
+import { FolderKanban, Globe, Image as ImageIcon, Tags } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,6 +9,7 @@ import { DeleteProjectButton } from "./delete-project-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FaEye, FaEyeSlash, FaImages } from "react-icons/fa";
+import Image from "next/image";
 
 type Project = {
   id: string;
@@ -183,9 +179,12 @@ export default async function ProjectsPage() {
                       <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-muted sm:w-44">
                         {thumbnail ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <Image
                             src={thumbnail}
                             alt={project.title}
+                            width={1200}
+                            height={800}
+                            loading="lazy"
                             className="size-full object-cover"
                           />
                         ) : (
