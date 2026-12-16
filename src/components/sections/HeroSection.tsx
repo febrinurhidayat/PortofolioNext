@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, Sparkles, Code2 } from "lucide-react";
+import { ArrowUpRight, Sparkles, Code2, DownloadCloud } from "lucide-react";
 import { gsap, useGSAP, DESKTOP_QUERY } from "@/lib/gsap";
 import { JsonWindow } from "@/components/ui/JsonWindow";
 
@@ -129,7 +129,8 @@ export function HeroSection() {
               whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
               className="inline-flex min-h-[52px] w-full items-center justify-center gap-3 rounded-lg border border-border-strong bg-surface px-[23px] text-[13px] font-bold text-heading transition-all duration-250 hover:border-blue hover:text-blue sm:w-auto"
             >
-              Hubungi Saya{" "}
+              Download CV{" "}
+              <DownloadCloud size={17} strokeWidth={2.2} aria-hidden="true" />
             </motion.a>
           </div>
 
