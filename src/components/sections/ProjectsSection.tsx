@@ -12,7 +12,6 @@ type ProjectItem = {
   description: string;
   images: string[];
   tags: string[];
-  category?: "web" | "mobile";
   codeUrl?: string | null;
   demoUrl?: string | null;
 };

@@ -1,12 +1,20 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import {
+  Plus,
+  Award,
+  CalendarDays,
+  ExternalLink,
+  ImageIcon,
+  Edit,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-import { CertificateFormDialog } from "./certificate-form-dialog";
+// import { CertificateFormDialog } from "./certificate-form-dialog";
 import { DeleteCertificateButton } from "./delete-certificate-button";
-
-import { Award, CalendarDays, ExternalLink, ImageIcon } from "lucide-react";
 
 import { FaAward, FaEye, FaEyeSlash } from "react-icons/fa";
 import Image from "next/image";
@@ -101,7 +109,13 @@ export default async function CertificatesPage() {
           </p>
         </div>
 
-        <CertificateFormDialog availableSkills={skillList} />
+        <Link
+          href="/admin/dashboard/certificates/create"
+          className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-blue-600 bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-700 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500"
+        >
+          <Plus className="size-4" />
+          Tambah Sertifikat
+        </Link>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -179,7 +193,7 @@ export default async function CertificatesPage() {
                   <Card key={certificate.id} className="overflow-hidden">
                     <CardContent className="p-4">
                       <div className="flex flex-col gap-4 sm:flex-row">
-                        <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted sm:w-52">
+                        <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-gray-300 sm:w-52">
                           {primaryImage ? (
                             <Image
                               src={primaryImage}
@@ -274,11 +288,13 @@ export default async function CertificatesPage() {
                               </a>
                             )}
 
-                            <CertificateFormDialog
-                              certificate={certificate}
-                              availableSkills={skillList}
-                            />
-
+                            <Button variant="outline" size="icon">
+                              <Link
+                                href={`/admin/dashboard/certificates/${certificate.id}/edit`}
+                              >
+                                <Edit className="size-4 text-amber-500" />
+                              </Link>
+                            </Button>
                             <DeleteCertificateButton
                               certificateId={certificate.id}
                               certificateTitle={certificate.title}

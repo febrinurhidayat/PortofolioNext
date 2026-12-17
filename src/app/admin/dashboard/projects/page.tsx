@@ -184,7 +184,7 @@ export default async function ProjectsPage() {
                             alt={project.title}
                             width={1200}
                             height={800}
-                            loading="lazy"
+                            loading="eager"
                             className="size-full object-cover"
                           />
                         ) : (
