@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 import AdminSidebar from "./admin-sidebar";
+import AdminPageHeader from "./admin-page-header";
 
 import {
   SidebarInset,
@@ -49,17 +50,7 @@ export default async function AdminDashboardLayout({
             className="mr-2 h-4"
           />
 
-          <div className="flex flex-1 items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">
-                Administration Panel
-              </p>
-            </div>
-
-            <p className="hidden text-xs text-muted-foreground sm:block">
-              Febri Nur Hidayat
-            </p>
-          </div>
+          <AdminPageHeader />
         </header>
 
         {/* Main Content */}
